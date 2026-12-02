@@ -214,12 +214,20 @@ def build_site():
             desc, og_type = C["descs"].get(path, ""), "website"
             if path == "":
                 cards = "".join(card(lang, path, study(i), C) for i in HOME_IDS)
+                kiln, HB, CB = C["projects"]["items"][0], C["home_build"], C["contrib"]
+                build_sec = (f'<section class="home-build"><div class="wrap hb-grid"><div class="hb-intro"><p class="kicker">{HB["kicker"]}</p><h2>{HB["title"]}</h2><p>{HB["intro"]}</p>'
+                             f'<a class="btn" href="{link(lang, path, lang, "about/")}">{HB["more"]}</a></div>'
+                             f'<article class="hb-item"><h3>{kiln["title"]}</h3><p class="sub">{kiln["sub"]}</p><p>{kiln["body"]}</p><p class="note">{kiln["ai"]}</p>'
+                             f'<p class="hb-links"><a href="{kiln["demo"]}" rel="noopener">{kiln["demo_label"]} ↗</a><a href="{kiln["repo"]}" rel="noopener">GitHub ↗</a></p></article>'
+                             f'<article class="hb-item"><h3>{CB["title"]}</h3><p class="sub">{CB["counts"]}</p><p lang="en">{CB["names"]}</p><p class="note">{CB["note"]}</p>'
+                             f'<p class="hb-links"><a href="{link(lang, path, lang, "projects/")}#contrib">{CB["all"]} →</a></p></article></div></section>')
                 body = f'''<main id="main" tabindex="-1"><section class="hero">
 <div class="hero-sky"></div><div class="hero-photo"></div><div class="hero-glow"></div>{LIMB}{ORBIT}
 <div class="hero-in"><h1 class="brand">AEVORIN</h1><p class="ident"{en_attr}>{C["brand"]["identity"]}</p><span class="rule"></span>
 <p class="slogan"{en_attr}>{C["brand"]["slogan_a"]}<em>{C["brand"]["slogan_b"]}</em></p><p class="support"{en_attr}>{C["brand"]["support"]}</p>
 <a class="down" href="#research" aria-label="{C["aria"]["scroll"]}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a></div>
 </section>
+{build_sec}
 <section id="research" class="home-research"><div class="wrap hr-grid"><div class="hr-lead"><p class="kicker">{L["kicker"]}</p><h2>{L["research"]}</h2>{status_band(lang, path, C)}<p>{C["home_research_lead"]}</p>
 <a class="btn" href="{link(lang, path, lang, "research/")}">{C["brand"]["view_all"]}</a></div><div class="cards">{cards}</div></div></section></main>'''
                 html_ = shell(lang, path, C, C["title"]["home"], body, hero=True, desc=desc)
@@ -245,7 +253,13 @@ def build_site():
             elif path == "projects/":
                 P = C["projects"]
                 items = "".join(f'<article class="proj"><h2>{i["title"]}</h2><p class="sub">{i["sub"]}</p><p>{i["body"]}</p><p class="ai">{i["ai"]}</p>'
-                                f'<div class="meta">{pills(lang)}</div>' + (f'<a class="repo" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i["repo"]) else f'<span class="repo off">GitHub: {"not public yet" if en else "공개 예정"}</span>') + '</article>' for i in P["items"])
+                                f'<div class="meta">{pills(lang)}</div>' + (f'<a class="repo" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i["repo"]) else f'<span class="repo off">GitHub: {"not public yet" if en else "공개 예정"}</span>')
+                                + (f' <a class="repo" href="{i["demo"]}" rel="noopener">{i["demo_label"]} ↗</a>' if i.get("demo") else "") + '</article>' for i in P["items"])
+                CB = C["contrib"]
+                rows = "".join(f'<li><span class="cst cst-{x["state"]}">{CB["states"][x["state"]]}</span><a href="{x["url"]}" rel="noopener" lang="en">{x["repo"].split("/")[1]} #{x["number"]}</a>'
+                               f'<span class="ct" lang="en">{html.escape(x["title"], quote=False)}</span></li>' for x in CB["prs"])
+                items += (f'<article class="proj" id="contrib"><h2>{CB["title"]}</h2><p class="sub">{CB["sub"]}</p><p>{CB["counts"]}</p>'
+                          f'<ul class="contrib">{rows}</ul><p class="ai">{CB["note"]}</p></article>')
                 body = f'<main id="main" tabindex="-1">{inner_head("PROJECTS" if en else "프로젝트", P["title"], P["intro"])}<section class="wrap list">{items}</section></main>'
                 html_ = shell(lang, path, C, C["title"]["projects"], body, active="projects/", desc=desc)
             elif path == "about/":

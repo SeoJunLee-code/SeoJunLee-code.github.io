@@ -2,6 +2,9 @@
 """All page text (EN / KO). Every number comes from data/research.json via D; nothing is typed by hand
 except labels. Blocks: ("h2",t) ("p",t) ("ul",[..]) ("table",head,rows) ("note",t,kind) ("kv",[(k,v)])."""
 
+import json, pathlib
+CONTRIB = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data/contrib.json").read_text(encoding="utf-8"))
+
 def f3(x): return f"{x:.3f}"
 def ci(a): return f"[{a[0]:.3f}, {a[1]:.3f}]"
 def pct(x, d=0): return f"{x*100:.{d}f}%"
@@ -716,4 +719,37 @@ def build(lang, D):
                         nf_body="This page does not exist or has moved.", nf_ko="페이지를 찾을 수 없습니다.", nf_home="Home", nf_ko_link="한국어") if en else
                    dict(result="결과", contents="목차", prev="이전 연구", next="다음 연구", all="연구 목록", legend="상태 표시",
                         studies=lambda n: f"연구 {n}건", research="연구", kicker="연구"))
+
+    # ------------------------------------------------------------------ built things and contributions (data/contrib.json)
+    K = CONTRIB["kiln"]
+    prs = CONTRIB["prs"]
+    cnt = {k: sum(1 for x in prs if x["state"] == k) for k in ("merged", "open", "draft", "closed")}
+    n_review = cnt["open"] + cnt["draft"]
+    C["contrib"] = dict(
+        checked=CONTRIB["checked"], prs=prs,
+        states=({"merged": "Merged", "open": "Under review", "draft": "Draft", "closed": "Closed"} if en
+                else {"merged": "채택", "open": "검토 중", "draft": "초안", "closed": "미채택"}),
+        counts=(f'{cnt["merged"]} merged · {n_review} under review · {cnt["closed"]} closed' if en
+                else f'채택 {cnt["merged"]}건 · 검토 중 {n_review}건 · 미채택 {cnt["closed"]}건'),
+        title="Open-source contributions" if en else "오픈소스 기여",
+        sub="Pull requests to other people's projects" if en else "다른 사람의 프로젝트에 보낸 수정 요청",
+        note=(f'Status as of {CONTRIB["checked"]}. "Merged" means the maintainers accepted it. The Grafana request was closed by its maintainers, who want to discuss the feature internally first.' if en
+              else f'{CONTRIB["checked"]} 기준입니다. 채택은 관리자가 받아들였다는 뜻입니다. Grafana 요청은 관리자가 받아들이지 않았습니다. 기능 범위를 내부에서 우선 논의해야 한다는 이유였습니다.'),
+        names="friday-code · ModSecurity · traceroot · Elastic · xterm.js · Grafana",
+        all="All contributions" if en else "기여 전체 보기")
+    C["home_build"] = dict(
+        kicker="ABOUT" if en else "소개",
+        title="SeoJunLee",
+        intro=("Runs small experiments on AI systems and builds the tools to test them. The questions and what gets published are the author's choice; most of the code is written with Claude Code." if en
+               else "AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만들고 있습니다. 질문과 공개할 내용은 저자가 정하고, 코드는 대부분 Claude Code의 도움을 받아 작성합니다."),
+        more="About" if en else "소개 보기")
+    C["projects"]["items"].insert(0, dict(
+        title="Kiln",
+        sub="Open-source game engine for AI agents" if en else "AI 에이전트가 쓰는 오픈소스 게임 엔진",
+        body=("Scenes are plain text, the core gives the same result every run, and a game can be checked without a window. An agent drives it through a single MCP tool, and the engine can search for an input that finishes a level." if en
+              else "장면은 글로 된 파일이고, 핵심 계산은 매번 같은 결과를 냅니다. 창 없이도 게임을 검사할 수 있고, 에이전트는 MCP 도구 하나로 엔진을 씁니다. 엔진이 스스로 단계를 끝내는 입력을 찾아 주기도 합니다."),
+        ai=(f'Only days old; no person has play-tested a game made with it yet. {K["claude_coauthored"]} of {K["commits"]} commits carry a Claude co-author tag (checked {CONTRIB["checked"]}).' if en
+            else f'만든 지 얼마 되지 않았고, 사람이 직접 해 본 게임은 아직 없습니다. 커밋 {K["commits"]}개 중 {K["claude_coauthored"]}개에 Claude 공동 작성 표시가 있습니다({CONTRIB["checked"]} 확인).'),
+        repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기"))
+    C["projects"]["intro"] = ("Things built, not research results. Other projects stay private." if en else "연구 결과가 아니라 직접 만든 결과물입니다. 그 밖의 프로젝트는 비공개입니다.")
     return C

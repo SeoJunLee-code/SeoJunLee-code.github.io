@@ -1,0 +1,84 @@
+{
+ "checked": "2026-12-02",
+ "prs": [
+  {
+   "repo": "splashxmoon/friday-code",
+   "number": 45,
+   "state": "merged",
+   "title": "Add Aider as a coding tool",
+   "url": "https://github.com/splashxmoon/friday-code/pull/45",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "splashxmoon/friday-code",
+   "number": 46,
+   "state": "merged",
+   "title": "Add Crush as a coding tool",
+   "url": "https://github.com/splashxmoon/friday-code/pull/46",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "splashxmoon/friday-code",
+   "number": 52,
+   "state": "merged",
+   "title": "Crush: carry on its own conversation with --session",
+   "url": "https://github.com/splashxmoon/friday-code/pull/52",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "owasp-modsecurity/ModSecurity",
+   "number": 3788,
+   "state": "draft",
+   "title": "fix(iis): harden ReadFileChunk, write callbacks and Host parsing (#3787)",
+   "url": "https://github.com/owasp-modsecurity/ModSecurity/pull/3788",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "traceroot-ai/traceroot",
+   "number": 3343,
+   "state": "open",
+   "title": "fix(rest): keep a too deeply nested detector payload from failing waiting-hits",
+   "url": "https://github.com/traceroot-ai/traceroot/pull/3343",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "elastic/detection-rules",
+   "number": 7185,
+   "state": "open",
+   "title": "Fix Firefox registry path in DNS-over-HTTPS Enabled detection rule",
+   "url": "https://github.com/elastic/detection-rules/pull/7185",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "grafana/grafana",
+   "number": 137331,
+   "state": "closed",
+   "title": "Gauge: Move neutral to field config so it can be set from query results",
+   "url": "https://github.com/grafana/grafana/pull/137331",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "xtermjs/xterm.js",
+   "number": 6313,
+   "state": "open",
+   "title": "Clear the _keyDownSeen gate when the textarea loses focus",
+   "url": "https://github.com/xtermjs/xterm.js/pull/6313",
+   "author": "SeoJunLee-code"
+  },
+  {
+   "repo": "xtermjs/xterm.js",
+   "number": 6314,
+   "state": "open",
+   "title": "Trim buffer lines on a column shrink when reflow is disabled",
+   "url": "https://github.com/xtermjs/xterm.js/pull/6314",
+   "author": "SeoJunLee-code"
+  }
+ ],
+ "kiln": {
+  "commits": 199,
+  "claude_coauthored": 184,
+  "license": "MIT",
+  "repo": "https://github.com/SeoJunLee-code/kiln",
+  "demo": "https://seojunlee-code.github.io/kiln/"
+ }
+}

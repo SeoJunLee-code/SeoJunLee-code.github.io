@@ -298,3 +298,28 @@ h1,h2,h3,.brand,.slogan,.card h3,.row h2,.proj h2,.kv dt,.logo .wm,.foot .tag,.p
 .cst-draft{color:var(--warn);border-color:rgba(217,178,106,.5)}
 .cst-closed{color:var(--faint)}
 .contrib .ct{color:var(--faint);font-size:13px}
+
+/* case file on study pages: the seven questions, numbered along a line */
+.case{margin-top:22px}
+.case-h{margin:0 0 12px;font:500 11px/1.2 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--blue)}
+html[lang=ko] .case-h{letter-spacing:.1em}
+.case-list{list-style:none;margin:0;padding:0;counter-reset:cf}
+.case-list li{position:relative;padding:0 0 18px 42px;counter-increment:cf}
+.case-list li::before{content:counter(cf);position:absolute;left:0;top:-1px;width:28px;text-align:center;font:500 20px/1.2 var(--serif);color:var(--blue2);font-variant-numeric:lining-nums}
+.case-list li::after{content:"";position:absolute;left:14px;top:30px;bottom:4px;width:1px;background:var(--line2)}
+.case-list li:last-child{padding-bottom:0}.case-list li:last-child::after{display:none}
+.case-list .cf-t{display:block;color:#f1f4fb;font-size:16px;font-weight:500}
+.case-list .cf-q{display:block;margin:1px 0 5px;font-size:13px;color:var(--faint)}
+.case-list p{margin:0;color:#cfd8ea;font-size:15px;max-width:68ch}
+/* gap status on the evidence page: a word, never colour alone */
+.gp{display:inline-block;font-size:12px;line-height:1.5;padding:1px 9px;border-radius:12px;border:1px solid var(--line2);white-space:nowrap}
+.gp-have{color:var(--ok);border-color:rgba(143,180,255,.55)}
+.gp-part{color:var(--warn);border-color:rgba(217,178,106,.5)}
+.gp-gap{color:var(--bad);border-color:rgba(224,132,143,.5)}
+.ev-page td:not(:first-child){white-space:normal}
+.ev-page td:nth-child(2){min-width:340px}.ev-page td:nth-child(4){min-width:240px}.ev-page td:nth-child(3){white-space:nowrap}
+.ev-page table{min-width:980px;font-size:13.5px}
+/* engineering record under a project */
+.rec-h{margin:18px 0 6px;font:500 11px/1.2 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--blue)}
+html[lang=ko] .rec-h{letter-spacing:.1em}
+.rec{margin:0 0 6px;padding-left:20px;font-size:14px;color:var(--muted)}.rec li{margin:6px 0}

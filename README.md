@@ -1,7 +1,8 @@
 # AEVORIN — Independent AI Research & Engineering
 
 Static site (EN at `/`, KO at `/ko/`). Numbers come from `data/research.json`, which `tools/extract.py` generates from source analysis files.
-Page text lives in `tools/content.py`; `tools/build.py` renders the pages and subsets the fonts.
+Page text lives in `tools/content.py`; `tools/casefile.py` holds the seven-question case file shown on every study page and the text of `/evidence/`; `tools/build.py` renders the pages and subsets the fonts.
+CI (`.github/workflows/test.yml`) runs the tests and checks that the committed pages equal a fresh `build.py --no-fonts`.
 
 ```bash
 python3 -I tools/extract.py /path/to/Nexus-.github.io     # regenerate data/research.json

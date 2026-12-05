@@ -15,7 +15,7 @@ D = json.load(open(ROOT / "data/research.json", encoding="utf-8"))
 LANGS = ("en", "ko")
 SITE = "https://seojunlee-code.github.io"
 RIDS = ("context-compaction", "algorithm-innovation", "ai-responsibility", "ai-forgetting-review", "ai-creativity", "kore", "h1", "paper5", "llm-internal-computing", "world-model")
-PAGES = ["", "research/", "projects/", "about/", "contact/"] + [f"research/{i}/" for i in RIDS]
+PAGES = ["", "research/", "projects/", "evidence/", "about/", "contact/"] + [f"research/{i}/" for i in RIDS]
 # Home cards: the strongest results first (Mixed, Mixed, Refuted, Partial). The other badge kinds reach the home page
 # through the status band above the cards; every study is listed on /research/.
 HOME_IDS = ("context-compaction", "ai-forgetting-review", "h1", "llm-internal-computing")
@@ -146,7 +146,7 @@ def shell(lang, path, C, title, body, hero=False, active="", desc="", og_type="w
 <footer class="foot"><div class="foot-in">
 <a class="logo sm" href="{home}" aria-label="AEVORIN">{MARK}<span class="wm">AEVORIN</span></a>
 <p class="tag"{en_attr}>{C["brand"]["footer"]}</p>
-<div class="foot-links"><a href="{GITHUB}" rel="noopener">GitHub {ICON_GH}</a><a href="{lk(lang, "contact/")}">{C["nav"][4][1]} {ICON_MAIL}</a></div>
+<div class="foot-links"><a href="{GITHUB}" rel="noopener">GitHub {ICON_GH}</a><a href="{lk(lang, "contact/")}">{C["nav"][-1][1]} {ICON_MAIL}</a></div>
 </div></footer>
 <script src="{assets}/js/site.js" defer></script>
 </body></html>'''
@@ -197,6 +197,13 @@ def pager(lang, path, C, rid):
         out.append(f'<a class="pg-next" rel="next" href="{link(lang, path, lang, f"research/{n["id"]}/")}"><span class="pg-l">{L["next"]} →</span><span class="pg-t">{n["title"]}</span><span class="pg-s">{n["sub"]}</span></a>')
     return f'<nav class="pager" aria-label="{C["aria"]["pager"]}">{"".join(out)}</nav>'
 
+def casefile(C, r, rid):
+    """The seven questions every study page answers in order; question 1 is the study's own research question."""
+    texts = [r["q"]] + C["case"][rid]
+    assert len(texts) == len(C["case_steps"]) == 7, rid
+    items = "".join(f'<li><b class="cf-t">{t}</b><span class="cf-q">{q}</span><p>{x}</p></li>' for (t, q), x in zip(C["case_steps"], texts))
+    return f'<section class="case" aria-labelledby="case-h"><h2 id="case-h" class="case-h">{C["case_labels"]["head"]}</h2><ol class="case-list">{items}</ol></section>'
+
 def inner_head(kicker, title, lead="", narrow=False):
     return (f'<section class="phead"><div class="wrap{" narrow" if narrow else ""}"><p class="kicker">{kicker}</p><h1>{title}</h1>'
             + (f'<p class="lead">{lead}</p>' if lead else "") + "</div></section>")
@@ -216,7 +223,7 @@ def build_site():
                 cards = "".join(card(lang, path, study(i), C) for i in HOME_IDS)
                 kiln, HB, CB = C["projects"]["items"][0], C["home_build"], C["contrib"]
                 build_sec = (f'<section class="home-build"><div class="wrap hb-grid"><div class="hb-intro"><p class="kicker">{HB["kicker"]}</p><h2>{HB["title"]}</h2><p>{HB["intro"]}</p>'
-                             f'<a class="btn" href="{link(lang, path, lang, "about/")}">{HB["more"]}</a></div>'
+                             f'<a class="btn" href="{link(lang, path, lang, "about/")}">{HB["more"]}</a><p class="hb-links"><a href="{link(lang, path, lang, "evidence/")}">{HB["evidence"]} →</a></p></div>'
                              f'<article class="hb-item"><h3>{kiln["title"]}</h3><p class="sub">{kiln["sub"]}</p><p>{kiln["body"]}</p><p class="note">{kiln["ai"]}</p>'
                              f'<p class="hb-links"><a href="{kiln["demo"]}" rel="noopener">{kiln["demo_label"]} ↗</a><a href="{kiln["repo"]}" rel="noopener">GitHub ↗</a></p></article>'
                              f'<article class="hb-item"><h3>{CB["title"]}</h3><p class="sub">{CB["counts"]}</p><p lang="en">{CB["names"]}</p><p class="note">{CB["note"]}</p>'
@@ -246,15 +253,18 @@ def build_site():
                 toc = (f'<nav class="toc" aria-label="{L["contents"]}"><p class="toc-h">{L["contents"]}</p><ol>'
                        + "".join(f'<li><a href="#{hid}">{t}</a></li>' for hid, t in heads) + "</ol></nav>") if len(heads) >= 6 else ""
                 body = (f'<main id="main" tabindex="-1"><section class="phead"><div class="wrap narrow"><a class="back" href="{link(lang, path, lang, "research/")}">← {DL["back"]}</a>'
-                        f'<h1>{r["title"]}</h1><p class="subh">{r["sub"]}</p>{meta}<div class="qbox"><span>{(("What it measures" if en else "측정 대상") if rid == "world-model" else DL["question"])}</span>{r["q"]}</div>'
-                        f'<div class="result"><span>{L["result"]}</span>{r["one"]}</div>{toc}</div></section>'
+                        f'<h1>{r["title"]}</h1><p class="subh">{r["sub"]}</p>{meta}<div class="result"><span>{L["result"]}</span>{r["one"]}</div>{casefile(C, r, rid)}{toc}</div></section>'
                         f'<article class="wrap narrow prose">{prose}{pager(lang, path, C, rid)}</article></main>')
                 html_ = shell(lang, path, C, f'{r["title"]} — {r["sub"]}', body, active="research/", desc=r["one"], og_type="article")
             elif path == "projects/":
                 P = C["projects"]
-                items = "".join(f'<article class="proj"><h2>{i["title"]}</h2><p class="sub">{i["sub"]}</p><p>{i["body"]}</p><p class="ai">{i["ai"]}</p>'
-                                f'<div class="meta">{pills(lang)}</div>' + (f'<a class="repo" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i["repo"]) else f'<span class="repo off">GitHub: {"not public yet" if en else "공개 예정"}</span>')
-                                + (f' <a class="repo" href="{i["demo"]}" rel="noopener">{i["demo_label"]} ↗</a>' if i.get("demo") else "") + '</article>' for i in P["items"])
+                def proj(i):
+                    rec = (f'<h3 class="rec-h">{i["record_head"]}</h3><ul class="rec">' + "".join(f"<li>{x}</li>" for x in i["record"]) + "</ul>") if i.get("record") else ""
+                    gh = (f'<a class="repo" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i["repo"]) else f'<span class="repo off">GitHub: {"not public yet" if en else "공개 예정"}</span>')
+                    demo = f' <a class="repo" href="{i["demo"]}" rel="noopener">{i["demo_label"]} ↗</a>' if i.get("demo") else ""
+                    return (f'<article class="proj"><h2>{i["title"]}</h2><p class="sub">{i["sub"]}</p><p>{i["body"]}</p><p class="ai">{i["ai"]}</p>{rec}'
+                            f'<div class="meta">{pills(lang)}</div>{gh}{demo}</article>')
+                items = "".join(proj(i) for i in P["items"])
                 CB = C["contrib"]
                 rows = "".join(f'<li><span class="cst cst-{x["state"]}">{CB["states"][x["state"]]}</span><a href="{x["url"]}" rel="noopener" lang="en">{x["repo"].split("/")[1]} #{x["number"]}</a>'
                                f'<span class="ct" lang="en">{html.escape(x["title"], quote=False)}</span></li>' for x in CB["prs"])
@@ -262,6 +272,10 @@ def build_site():
                           f'<ul class="contrib">{rows}</ul><p class="ai">{CB["note"]}</p></article>')
                 body = f'<main id="main" tabindex="-1">{inner_head("PROJECTS" if en else "프로젝트", P["title"], P["intro"])}<section class="wrap list">{items}</section></main>'
                 html_ = shell(lang, path, C, C["title"]["projects"], body, active="projects/", desc=desc)
+            elif path == "evidence/":
+                prose, _ = render_blocks(C["evidence"])
+                body = f'<main id="main" tabindex="-1">{inner_head("EVIDENCE" if en else "근거", C["title"]["evidence"], C["evidence_lead"], narrow=True)}<article class="wrap narrow prose ev-page">{prose}</article></main>'
+                html_ = shell(lang, path, C, C["title"]["evidence"], body, active="evidence/", desc=desc)
             elif path == "about/":
                 prose, _ = render_blocks(C["about"])
                 body = f'<main id="main" tabindex="-1">{inner_head("ABOUT" if en else "소개", "About" if en else "소개", narrow=True)}<article class="wrap narrow prose">{prose}</article></main>'

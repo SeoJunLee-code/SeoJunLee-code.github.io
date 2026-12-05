@@ -3,6 +3,7 @@
 except labels. Blocks: ("h2",t) ("p",t) ("ul",[..]) ("table",head,rows) ("note",t,kind) ("kv",[(k,v)])."""
 
 import json, pathlib
+from casefile import rows as case_rows, evidence_page, STEPS, LABELS as CASE_LABELS
 CONTRIB = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data/contrib.json").read_text(encoding="utf-8"))
 
 def f3(x): return f"{x:.3f}"
@@ -23,6 +24,26 @@ def tag(lang, k): return f'<span class="ev ev-{k}">{TAGS[lang][k]}</span>'
 
 DS = {"gsm8k": "GSM8K", "math500": "MATH-500 (L3–4)"}
 
+def kiln_record(lang, K):
+    """Engineering facts about Kiln, read from its public repository on 2026-12-05 (documents and workflow files; tests not re-run)."""
+    en = lang == "en"
+    A = lambda path, t: f'<a href="{K["repo"]}/blob/main/{path}" rel="noopener">{t}</a>'
+    return [
+        (f"{A('docs/ARCHITECTURE.md', 'Architecture')}: a run is a pure function, scene text and an input script in, state out. The modules shared by the browser player and the command line use no Node or browser APIs, so the two cannot disagree." if en
+         else f"{A('docs/ARCHITECTURE.md', '아키텍처')}: 한 번의 실행은 순수 함수로, 장면 텍스트와 입력 스크립트가 들어가면 상태가 나옵니다. 브라우저 플레이어와 명령줄이 함께 쓰는 모듈은 Node나 브라우저 API를 쓰지 않아 둘이 서로 어긋날 수 없습니다."),
+        (f"Tests: 62 test files. {A('.github/workflows/ci.yml', 'CI')} runs them on Linux, macOS and Windows and checks that the state hash of every example is the same on all three." if en
+         else f"테스트: 테스트 파일 62개. {A('.github/workflows/ci.yml', 'CI')}가 Linux, macOS, Windows에서 이를 실행하고, 모든 예제의 상태 해시가 세 곳에서 같은지 확인합니다."),
+        (f"Operations: the {A('.github/workflows/pages.yml', 'demo workflow')} builds the examples with the engine's own build command and publishes them to GitHub Pages on every push and once a day." if en
+         else f"운영: {A('.github/workflows/pages.yml', '데모 워크플로')}가 엔진의 빌드 명령으로 예제를 만들어 푸시할 때마다, 그리고 하루에 한 번 GitHub Pages에 게시합니다."),
+        (f"Latency: {A('bench/PERF.md', 'PERF.md')} lists milliseconds per tick; 10,000 moving bodies among 5,000 solid blocks take 12.6 ms. One run on one laptop-class machine, so expect noise." if en
+         else f"지연시간: {A('bench/PERF.md', 'PERF.md')}에 틱당 밀리초가 있습니다. 움직이는 물체 10,000개와 단단한 블록 5,000개에서 12.6ms입니다. 노트북급 머신 한 대에서 한 번 쟀으므로 잡음이 있을 수 있습니다."),
+        (f"Cost: {A('proof/compare/README.md', 'the comparison folder')} records what an agent pays to build a game. For one task the median went from $0.73 to $0.56, but the ranges overlap, so no saving is claimed." if en
+         else f"비용: {A('proof/compare/README.md', '비교 폴더')}에 에이전트가 게임 하나를 만드는 데 드는 비용을 기록했습니다. 한 과제의 중앙값은 $0.73에서 $0.56으로 내려갔지만 범위가 겹치므로 절감을 주장하지 않습니다."),
+        (f"Faults found by use: runs of agents showed real faults in Kiln itself, such as its server keeping the first version of a changed script ({A('proof/compare/RESULT-H3.md', 'RESULT-H3.md')})." if en
+         else f"사용하며 찾은 결함: 에이전트 실행에서 Kiln 자체의 결함이 드러났습니다. 예를 들어 서버가 바뀐 스크립트의 첫 버전을 계속 쥐고 있었습니다({A('proof/compare/RESULT-H3.md', 'RESULT-H3.md')})."),
+        ("Not found in the repository: a threat model or a security review." if en else "저장소에서 찾지 못한 것: 위협 모델이나 보안 검토."),
+    ]
+
 def build(lang, D):
     en = lang == "en"
     B, T = BADGES[lang], (lambda k: tag(lang, k))
@@ -30,8 +51,8 @@ def build(lang, D):
     C = {}
 
     # ------------------------------------------------------------------ shared
-    C["nav"] = ([("", "Home"), ("research/", "Research"), ("projects/", "Projects"), ("about/", "About"), ("contact/", "Contact")]
-                if en else [("", "홈"), ("research/", "연구"), ("projects/", "프로젝트"), ("about/", "소개"), ("contact/", "연락")])
+    C["nav"] = ([("", "Home"), ("research/", "Research"), ("projects/", "Projects"), ("evidence/", "Evidence"), ("about/", "About"), ("contact/", "Contact")]
+                if en else [("", "홈"), ("research/", "연구"), ("projects/", "프로젝트"), ("evidence/", "근거"), ("about/", "소개"), ("contact/", "연락")])
     C["brand"] = dict(
         identity="Independent AI Research & Engineering",
         slogan_a="Beyond What ", slogan_b="Exists.",
@@ -692,11 +713,12 @@ def build(lang, D):
       title="Contact" if en else "연락",
       body=("For now, GitHub is the contact channel." if en else "지금은 GitHub로 연락을 받습니다."),
       link_label="github.com/SeoJunLee-code")
-    C["title"] = (dict(home="AEVORIN — Independent AI Research & Engineering", research="Research", projects="Projects", about="About", contact="Contact", notfound="Page not found") if en
-                  else dict(home="AEVORIN — Independent AI Research & Engineering", research="연구", projects="프로젝트", about="소개", contact="연락", notfound="페이지를 찾을 수 없습니다"))
+    C["title"] = (dict(home="AEVORIN — Independent AI Research & Engineering", research="Research", projects="Projects", evidence="Evidence map", about="About", contact="Contact", notfound="Page not found") if en
+                  else dict(home="AEVORIN — Independent AI Research & Engineering", research="연구", projects="프로젝트", evidence="근거 지도", about="소개", contact="연락", notfound="페이지를 찾을 수 없습니다"))
     C["desc"] = "Independent AI research and engineering. Beyond What Exists. Exploring the boundaries of intelligence." if en else "독립적인 AI 연구와 엔지니어링. Beyond What Exists. 지능의 경계를 탐구합니다."
     # per-page meta descriptions (detail pages use each study's result sentence `one`; see build.py)
-    C["descs"] = {"": C["desc"], "research/": C["research_intro"], "projects/": C["projects"]["intro"],
+    C["evidence_lead"] = ("Where this site shows each skill, and what it does not show yet." if en else "이 사이트가 각 역량을 어디서 보여 주는지, 아직 보여 주지 못하는 것은 무엇인지 정리했습니다.")
+    C["descs"] = {"": C["desc"], "research/": C["research_intro"], "projects/": C["projects"]["intro"], "evidence/": C["evidence_lead"],
                   "about/": about_first, "contact/": C["contact"]["body"]}
     # accessible names (not rendered with the web fonts)
     C["aria"] = (dict(menu="Menu", lang="Language", main="Main", scroll="Go to research", pager="More research") if en
@@ -742,7 +764,8 @@ def build(lang, D):
         title="SeoJunLee",
         intro=("Runs small experiments on AI systems and builds the tools to test them. The questions and what gets published are the author's choice; most of the code is written with Claude Code." if en
                else "AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만들고 있습니다. 질문과 공개할 내용은 저자가 정하고, 코드는 대부분 Claude Code의 도움을 받아 작성합니다."),
-        more="About" if en else "소개 보기")
+        more="About" if en else "소개 보기",
+        evidence="Evidence map" if en else "근거 지도")
     C["projects"]["items"].insert(0, dict(
         title="Kiln",
         sub="Open-source game engine for AI agents" if en else "AI 에이전트가 쓰는 오픈소스 게임 엔진",
@@ -750,6 +773,12 @@ def build(lang, D):
               else "장면은 글로 된 파일이고, 핵심 계산은 매번 같은 결과를 냅니다. 창 없이도 게임을 검사할 수 있고, 에이전트는 MCP 도구 하나로 엔진을 씁니다. 엔진이 스스로 단계를 끝내는 입력을 찾아 주기도 합니다."),
         ai=(f'Only days old; no person has play-tested a game made with it yet. {K["claude_coauthored"]} of {K["commits"]} commits carry a Claude co-author tag (checked {CONTRIB["checked"]}).' if en
             else f'만든 지 얼마 되지 않았고, 사람이 직접 해 본 게임은 아직 없습니다. 커밋 {K["commits"]}개 중 {K["claude_coauthored"]}개에 Claude 공동 작성 표시가 있습니다({CONTRIB["checked"]} 확인).'),
-        repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기"))
+        repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기",
+        record_head="Engineering record" if en else "엔지니어링 기록",
+        record=kiln_record(lang, K)))
+    C["case"] = case_rows(lang, D)
+    C["case_steps"] = STEPS[lang]
+    C["case_labels"] = CASE_LABELS[lang]
+    C["evidence"] = evidence_page(lang, C)
     C["projects"]["intro"] = ("Things built, not research results. Other projects stay private." if en else "연구 결과가 아니라 직접 만든 결과물입니다. 그 밖의 프로젝트는 비공개입니다.")
     return C

@@ -1,0 +1,26 @@
+name: site tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # fontTools and brotli let the font-coverage test read the Korean woff2 subsets instead of skipping.
+      - run: python3 -m pip install fonttools brotli
+      # Forbidden strings, link check, number-to-data check, structure, metadata and font coverage.
+      # The private forbidden-term list and the source-repository comparison skip themselves when their inputs are absent.
+      - run: python3 -I -m unittest discover -s tests -v
+      # The committed pages must be what the build produces from tools/content.py and data/.
+      - run: |
+          python3 -I tools/build.py --no-fonts
+          git diff --exit-code

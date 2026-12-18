@@ -43,6 +43,8 @@ data = {
    "conditions": conds,
    "pairs_total": n_pairs, "pairs_ci_excludes_zero": n_pairs_excl_zero, "pair_verdicts": pair_verdicts,
  },
+ # H1 condition B, recomputed with the public release script (re-run by hand 2026-12-18; see `verified`)
+ "h1_condB": {"verified": "h1-majority-vote-backfire v0.3.0: code/recompute.py on data/*.jsonl, equal to results/expected_condB.json (re-run 2026-12-18)", "rule": "condition B: only boxed answers vote; answers numerically equal to the gold answer join the gold cluster", "conditions": [{"dataset": "gsm8k", "model": "1.5B", "backfire": 0.132, "ci": [0.066, 0.198], "n_nondegenerate": 106, "floor": 0.108, "gap": 0.024, "gap_ci": [0.005, 0.052]}, {"dataset": "gsm8k", "model": "3B", "backfire": 0.182, "ci": [0.091, 0.291], "n_nondegenerate": 55, "floor": 0.155, "gap": 0.027, "gap_ci": [0.0, 0.073]}, {"dataset": "math500", "model": "1.5B", "backfire": 0.2, "ci": [0.122, 0.289], "n_nondegenerate": 90, "floor": 0.144, "gap": 0.056, "gap_ci": [0.017, 0.1]}, {"dataset": "math500", "model": "3B", "backfire": 0.164, "ci": [0.082, 0.26], "n_nondegenerate": 73, "floor": 0.116, "gap": 0.048, "gap_ci": [0.014, 0.089]}]},
  "paper5": {
    "phase1i": {
      "det_d0_lf": {"total": stat(det["total"]), "kscore": stat(det["kscore"]), "resk": stat(det["resk"]),

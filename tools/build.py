@@ -24,7 +24,8 @@ HOME_IDS = ("context-compaction", "ai-forgetting-review", "h1", "llm-internal-co
 CARD_ART = {"context-compaction": ("compaction.svg", (0, 30, 320, 140)), "ai-forgetting-review": ("forgetting.svg", (0, 22, 320, 156)),
             "h1": ("h1.svg", (95, 0, 320, 200)), "llm-internal-computing": ("llm.svg", (0, 0, 320, 220))}
 STATUS_ORDER = ("mixed", "refuted", "partial", "exploratory", "progress", "prototype")
-REPO = {"llm-internal-computing": "https://github.com/SeoJunLee-code/llm-internal-computing"}  # KORE repo link intentionally omitted
+REPO = {"llm-internal-computing": "https://github.com/SeoJunLee-code/llm-internal-computing",
+        "h1": "https://github.com/SeoJunLee-code/h1-majority-vote-backfire"}  # KORE repo link intentionally omitted
 # Links are switched on only after the repository is verified public (see tools/public_repos.json).
 PUBLIC = json.load(open(ROOT / "tools/public_repos.json")) if (ROOT / "tools/public_repos.json").exists() else {}
 PILLS = {"en": ["AI-assisted implementation", "No independent review"], "ko": ["AI 보조 구현", "독립 검토 없음"]}
@@ -253,7 +254,7 @@ def build_site():
             elif path == "projects/":
                 P = C["projects"]
                 items = "".join(f'<article class="proj"><h2>{i["title"]}</h2><p class="sub">{i["sub"]}</p><p>{i["body"]}</p><p class="ai">{i["ai"]}</p>'
-                                f'<div class="meta">{pills(lang)}</div>' + (f'<a class="repo" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i["repo"]) else f'<span class="repo off">GitHub: {"not public yet" if en else "공개 예정"}</span>')
+                                f'<div class="meta">{pills(lang)}</div>' + (("" if not i.get("repo") else f'<a class="repo" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i["repo"]) else f'<span class="repo off">GitHub: {"not public yet" if en else "공개 예정"}</span>'))
                                 + (f' <a class="repo" href="{i["demo"]}" rel="noopener">{i["demo_label"]} ↗</a>' if i.get("demo") else "") + '</article>' for i in P["items"])
                 CB = C["contrib"]
                 rows = "".join(f'<li><span class="cst cst-{x["state"]}">{CB["states"][x["state"]]}</span><a href="{x["url"]}" rel="noopener" lang="en">{x["repo"].split("/")[1]} #{x["number"]}</a>'

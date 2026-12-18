@@ -27,6 +27,9 @@ def build(lang, D):
     en = lang == "en"
     B, T = BADGES[lang], (lambda k: tag(lang, k))
     h, p5, ll, s4 = D["h1"], D["paper5"], D["llm_internal"], D["study4"]
+    if "h1_condB" in D:  # v0.3.0 counting rule (condition B) replaces the original-flag numbers; cap share and counts are unchanged
+        cb = {(c["dataset"], c["model"]): c for c in D["h1_condB"]["conditions"]}
+        h = dict(h, conditions=[dict(c, **{k: cb[(c["dataset"], c["model"])][k] for k in ("backfire", "ci", "floor", "gap", "gap_ci")}) for c in h["conditions"]])
     C = {}
 
     # ------------------------------------------------------------------ shared
@@ -49,7 +52,7 @@ def build(lang, D):
           sub="Knowledge Orchestration & Retrieval Engine" if en else "Knowledge Orchestration & Retrieval Engine",
           q="Can a retrieval layer pick the knowledge that actually helps a language model answer, and does it beat plain RAG under identical conditions?" if en
             else "언어모델의 답변에 실제로 도움이 되는 지식을 골라 주는 검색 계층은 같은 조건에서 단순 RAG보다 나을까?",
-          one="No result yet. Nothing has been validated." if en else "아직 결과가 없으며, 검증된 것도 없습니다.",
+          one="Submitted to IMLO 2026 on December 7. Against the strongest baseline, the difference is not settled." if en else "2026년 12월 7일 IMLO 2026에 제출했습니다. 가장 강한 비교 대상과의 차이는 아직 판단할 수 없습니다.",
           blurb="A three-person prototype for selecting knowledge to give a language model." if en else "세 명이 함께 만든, 언어모델에 넘겨줄 지식을 고르는 프로토타입입니다."),
      dict(id="h1", badge="refuted", title="H1", sub="Majority-vote backfire" if en else "다수결 역효과",
           q="When a model sometimes answers correctly, does majority voting fail on more than half of those problems?" if en
@@ -138,6 +141,9 @@ def build(lang, D):
     pages["kore"] = [
      ("note", ("<b>Nothing has been validated yet.</b> The repository's own README says so. The sample data (15 documents, 9 questions) only checks that the pipeline runs; it supports no conclusion about KORE versus plain RAG." if en
                else "<b>아직 검증된 것은 없습니다.</b> 저장소 README에도 그렇게 적혀 있습니다. 샘플 데이터(문서 15개, 질문 9개)는 파이프라인이 동작하는지만 확인할 뿐, KORE와 단순 RAG의 비교에 관해서는 어떤 결론도 뒷받침하지 않습니다."), "warn"),
+     ("h2", "IMLO 2026 submission" if en else "IMLO 2026 제출"),
+     ("p", (f"The team submitted KORE to IMLO 2026 on December 7, 2026. On a test set of questions written with AI help, KORE scored higher than the strongest baseline, but the 95% interval of the difference includes zero, so the comparison is not settled {T('m')}. Figures will be shown here once the scoring script and result files are public." if en
+            else f"팀은 2026년 12월 7일 KORE를 IMLO 2026에 제출했습니다. AI의 도움으로 만든 시험 문항에서 KORE는 가장 강한 비교 대상보다 높게 나왔지만, 차이의 95% 구간이 0을 포함해 우열은 판단할 수 없습니다 {T('m')}. 수치는 채점 스크립트와 결과 파일을 공개한 뒤에 싣습니다.")),
      ("h2", "Background" if en else "배경"),
      ("p", ("Language models answer better with the right outside knowledge, but retrieval often returns text that looks relevant without helping. KORE is a prototype that tries to select the knowledge that actually helps, and compares it with plain RAG under identical conditions." if en
             else "언어모델은 알맞은 외부 지식이 주어지면 더 잘 답하지만, 검색은 관련 있어 보일 뿐 실제로는 도움이 되지 않는 글을 가져오기도 합니다. KORE는 실제로 도움이 되는 지식을 골라내려는 프로토타입이며, 같은 조건에서 단순 RAG와 비교합니다.") ),
@@ -151,10 +157,10 @@ def build(lang, D):
               "무료 오픈 모델을 쓰는 생성기와, 문서별 기여도를 라벨링하는 도구",
               "데이터 점검 도구와 테스트"])),
      ("h2", "What is not done" if en else "아직 하지 않은 것"),
-     ("ul", ([f"The hypotheses (H1–H3), the KORE-versus-RAG comparison and the originality claim are all untested {T('u')}",
+     ("ul", ([f"The comparison on questions written by people, and the originality claim, are not reproduced {T('u')}",
               "No real evaluation set is approved: a 20-question draft written with AI help is waiting for human approval",
               "Large-scale runs on GPU were not done in the environment where the code was written"] if en else
-             [f"가설(H1–H3), KORE와 RAG의 비교, 독창성 주장은 모두 아직 시험하지 않았습니다 {T('u')}",
+             [f"사람이 쓴 질문으로 한 비교와 독창성 주장은 다시 계산하지 못했습니다 {T('u')}",
               "승인된 실제 평가 세트가 없습니다. AI의 도움을 받아 작성한 20문항 초안이 사람의 승인을 기다리고 있습니다",
               "코드를 작성한 환경에서는 GPU를 쓰는 대규모 실행을 하지 못했습니다"])),
      ("h2", "Data" if en else "데이터"),
@@ -194,12 +200,14 @@ def build(lang, D):
               f"{h['problems_per_condition']} problems per condition, {h['samples_per_problem']} samples per problem, temperature {h['temperature']}, at most {h['max_new_tokens']} new tokens",
               "Non-degenerate problem: some but not all samples are correct (always-right and always-wrong problems are excluded)",
               "Backfire: the share of non-degenerate problems where the majority answer is wrong; 95% interval from a problem-level bootstrap (10,000 resamples)",
-              f"Decision rule: {h['decision_rule']}"] if en else
+              f"Decision rule: {h['decision_rule']}",
+              "Counting rule (report v0.3): only answers written in a box vote, and an answer numerically equal to the correct one (such as 0.5 and 1/2) counts as correct. With the flags saved during generation, the backfire rate was 14–21%"] if en else
              [f"모델: {', '.join(h['models'])}. 데이터셋: GSM8K, MATH-500(레벨 3–4만)",
               f"조건당 문제 {h['problems_per_condition']}개, 문제당 샘플 {h['samples_per_problem']}개, temperature {h['temperature']}, 최대 {h['max_new_tokens']}토큰",
               "비축퇴 문제: 샘플 중 일부만 정답인 문제(항상 맞거나 항상 틀리는 문제는 제외)",
               "Backfire: 비축퇴 문제 중 다수결 답이 틀린 비율. 95% 구간은 문제 단위 부트스트랩(재표본 10,000회)으로 구함",
-              "판정 규칙: 95% 구간 상한이 0.50 미만이면 반증, 하한이 0.50 초과면 지지, 그 밖에는 불확정"])),
+              "판정 규칙: 95% 구간 상한이 0.50 미만이면 반증, 하한이 0.50 초과면 지지, 그 밖에는 불확정",
+              "집계 기준(보고서 v0.3): 상자 안에 쓴 답만 표로 세고, 정답과 값이 같은 답(0.5와 1/2 같은 경우)은 정답으로 봅니다. 생성할 때 저장한 채점 표시로 세면 역효과 비율은 14~21%였습니다"])),
      ("h2", f"Results {T('m')}" if en else f"결과 {T('m')}"),
      ("table", (["Dataset", "Model", "Backfire", "95% CI", "Non-degenerate problems", "Verdict"] if en
                 else ["데이터셋", "모델", "Backfire", "95% 구간", "비축퇴 문제 수", "판정"]), cond_rows),
@@ -210,6 +218,8 @@ def build(lang, D):
             else f"표가 갈린 분포만 보아도, 오답이 다수가 되는 경우 가운데 일부는 피할 수 없습니다(산술 하한). 이 하한을 넘는 초과분의 95% 구간 하한은 세 조건에서 0보다 크고({gap_lo[1]:.3f}~{gap_lo[3]:.3f}), 나머지 한 조건에서는 {gap_lo[0]:.3f}입니다.")),
      ("table", (["Dataset", "Model", "Arithmetic floor", "Excess over floor", "95% CI"] if en else ["데이터셋", "모델", "산술 하한", "하한 초과분", "95% 구간"]), gap_rows),
      ("h2", f"Difficulty effect {T('m')}" if en else f"난이도 효과 {T('m')}"),
+     ("p", ("This comparison was computed with the flags saved during generation and has not been redone with the v0.3 counting rule." if en
+            else "이 비교는 생성할 때 저장한 채점 표시로 계산했고, v0.3 집계 기준으로는 다시 계산하지 않았습니다.")),
      ("p", (f"Comparing the harder dataset with the easier one: {h['pairs_total']} pairs, {h['pairs_ci_excludes_zero']} with an interval that excludes zero. All were inconclusive; the effect of difficulty is not settled." if en
             else f"어려운 데이터셋과 쉬운 데이터셋을 비교한 {h['pairs_total']}쌍 가운데 구간이 0을 벗어난 쌍은 {h['pairs_ci_excludes_zero']}개입니다. 모두 불확정이어서 난이도의 효과는 결론을 내리지 못했습니다.")),
      ("h2", "Limitations" if en else "한계"),
@@ -221,9 +231,12 @@ def build(lang, D):
               f"{h['max_new_tokens']}토큰 상한 때문에 일부 풀이가 잘렸습니다(상한 도달 비율 {pct(min(caps))}~{pct(max(caps))})",
               "MATH-500은 레벨 3–4만 사용했고, 이전의 레벨 5 실행은 포함하지 않았습니다",
               "사전등록(pre-registration) 문서를 찾지 못했습니다. 가설 문장은 코드의 판정 규칙에서 읽어 낸 것이므로, 결과는 그 규칙에 따른 판정으로 표시하고 사전등록 결과로 표시하지 않습니다"])),
+     ("h2", "Reproduce" if en else "재현"),
+     ("p", ("The release repository holds the 16 samples per problem, the scoring code and the expected values. <code>python code/recompute.py &amp;&amp; python code/check.py</code> recomputes the tables above and checks them against the expected values; it takes a few seconds on a laptop CPU and needs no GPU." if en
+            else "공개 저장소에는 문제마다 뽑은 샘플 16개, 채점 코드, 기대값 파일이 있습니다. <code>python code/recompute.py &amp;&amp; python code/check.py</code> 한 줄이 위 표를 다시 계산하고 기대값과 대조합니다. 노트북 CPU로 몇 초 걸리고 GPU는 필요 없습니다.")),
      ("h2", "Verification and AI use" if en else "검증과 AI 활용"),
-     ("p", ("The figures on this page were generated from the project's analysis files by script and checked by tests against the same files. AI-assisted implementation; this page does not itemise who wrote which lines. No independent review." if en
-            else "이 페이지의 수치는 프로젝트의 분석 파일에서 스크립트로 생성했고, 같은 파일과 대조하는 테스트로 확인했습니다. 구현에는 AI의 도움을 받았으며, 어느 줄을 누가 썼는지는 따로 적지 않습니다. 독립적인 검토는 받지 않았습니다.")),
+     ("p", ("The result tables were recomputed by the release script from the saved samples on 2026-12-18 and match its expected-values file. AI-assisted implementation; this page does not itemise who wrote which lines. No independent review." if en
+            else "결과 표의 수치는 2026년 12월 18일 공개용 스크립트로 저장된 샘플에서 다시 계산했고, 기대값 파일과 일치했습니다. 구현에는 AI의 도움을 받았으며, 어느 줄을 누가 썼는지는 따로 적지 않습니다. 독립적인 검토는 받지 않았습니다.")),
     ]
 
     # ------------------------------------------------------------------ Paper 5

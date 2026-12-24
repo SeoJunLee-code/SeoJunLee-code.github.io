@@ -3,6 +3,7 @@
 except labels. Blocks: ("h2",t) ("p",t) ("ul",[..]) ("table",head,rows) ("note",t,kind) ("kv",[(k,v)])."""
 
 import json, pathlib
+from casefile import rows as case_rows, evidence_page, STEPS, LABELS as CASE_LABELS
 CONTRIB = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data/contrib.json").read_text(encoding="utf-8"))
 
 def f3(x): return f"{x:.3f}"
@@ -23,6 +24,26 @@ def tag(lang, k): return f'<span class="ev ev-{k}">{TAGS[lang][k]}</span>'
 
 DS = {"gsm8k": "GSM8K", "math500": "MATH-500 (L3–4)"}
 
+def kiln_record(lang, K):
+    """Engineering facts about Kiln, read from its public repository on 2026-12-05 (documents and workflow files; tests not re-run)."""
+    en = lang == "en"
+    A = lambda path, t: f'<a href="{K["repo"]}/blob/main/{path}" rel="noopener">{t}</a>'
+    return [
+        (f"{A('docs/ARCHITECTURE.md', 'Architecture')}: a run is a pure function, scene text and an input script in, state out. The modules shared by the browser player and the command line use no Node or browser APIs, so the two cannot disagree." if en
+         else f"{A('docs/ARCHITECTURE.md', '아키텍처')}: 한 번의 실행은 순수 함수로, 장면 텍스트와 입력 스크립트가 들어가면 상태가 나옵니다. 브라우저 플레이어와 명령줄이 함께 쓰는 모듈은 Node나 브라우저 API를 쓰지 않아 둘이 서로 어긋날 수 없습니다."),
+        (f"Tests: 62 test files. {A('.github/workflows/ci.yml', 'CI')} runs them on Linux, macOS and Windows and checks that the state hash of every example is the same on all three." if en
+         else f"테스트: 테스트 파일 62개. {A('.github/workflows/ci.yml', 'CI')}가 Linux, macOS, Windows에서 이를 실행하고, 모든 예제의 상태 해시가 세 곳에서 같은지 확인합니다."),
+        (f"Operations: the {A('.github/workflows/pages.yml', 'demo workflow')} builds the examples with the engine's own build command and publishes them to GitHub Pages on every push and once a day." if en
+         else f"운영: {A('.github/workflows/pages.yml', '데모 워크플로')}가 엔진의 빌드 명령으로 예제를 만들어 푸시할 때마다, 그리고 하루에 한 번 GitHub Pages에 게시합니다."),
+        (f"Latency: {A('bench/PERF.md', 'PERF.md')} lists milliseconds per tick; 10,000 moving bodies among 5,000 solid blocks take 12.6 ms. One run on one laptop-class machine, so expect noise." if en
+         else f"지연시간: {A('bench/PERF.md', 'PERF.md')}에 틱당 밀리초가 있습니다. 움직이는 물체 10,000개와 단단한 블록 5,000개에서 12.6ms입니다. 노트북급 머신 한 대에서 한 번 쟀으므로 잡음이 있을 수 있습니다."),
+        (f"Cost: {A('proof/compare/README.md', 'the comparison folder')} records what an agent pays to build a game. For one task the median went from $0.73 to $0.56, but the ranges overlap, so no saving is claimed." if en
+         else f"비용: {A('proof/compare/README.md', '비교 폴더')}에 에이전트가 게임 하나를 만드는 데 드는 비용을 기록했습니다. 한 과제의 중앙값은 $0.73에서 $0.56으로 내려갔지만 범위가 겹치므로 절감을 주장하지 않습니다."),
+        (f"Faults found by use: runs of agents showed real faults in Kiln itself, such as its server keeping the first version of a changed script ({A('proof/compare/RESULT-H3.md', 'RESULT-H3.md')})." if en
+         else f"사용하며 찾은 결함: 에이전트 실행에서 Kiln 자체의 결함이 드러났습니다. 예를 들어 서버가 바뀐 스크립트의 첫 버전을 계속 쥐고 있었습니다({A('proof/compare/RESULT-H3.md', 'RESULT-H3.md')})."),
+        ("Not found in the repository: a threat model or a security review." if en else "저장소에서 찾지 못한 것: 위협 모델이나 보안 검토."),
+    ]
+
 def build(lang, D):
     en = lang == "en"
     B, T = BADGES[lang], (lambda k: tag(lang, k))
@@ -33,8 +54,8 @@ def build(lang, D):
     C = {}
 
     # ------------------------------------------------------------------ shared
-    C["nav"] = ([("", "Home"), ("research/", "Research"), ("projects/", "Projects"), ("about/", "About"), ("contact/", "Contact")]
-                if en else [("", "홈"), ("research/", "연구"), ("projects/", "프로젝트"), ("about/", "소개"), ("contact/", "연락")])
+    C["nav"] = ([("", "Home"), ("research/", "Research"), ("projects/", "Projects"), ("evidence/", "Evidence"), ("about/", "About"), ("contact/", "Contact")]
+                if en else [("", "홈"), ("research/", "연구"), ("projects/", "프로젝트"), ("evidence/", "근거"), ("about/", "소개"), ("contact/", "연락")])
     C["brand"] = dict(
         identity="Independent AI Research & Engineering",
         slogan_a="Beyond What ", slogan_b="Exists.",
@@ -54,27 +75,27 @@ def build(lang, D):
             else "언어모델의 답변에 실제로 도움이 되는 지식을 골라 주는 검색 계층은 같은 조건에서 단순 RAG보다 나을까?",
           one="Submitted to IMLO 2026 on December 7. Against the strongest baseline, the difference is not settled." if en else "2026년 12월 7일 IMLO 2026에 제출했습니다. 가장 강한 비교 대상과의 차이는 아직 판단할 수 없습니다.",
           blurb="A three-person prototype for selecting knowledge to give a language model." if en else "세 명이 함께 만든, 언어모델에 넘겨줄 지식을 고르는 프로토타입입니다."),
-     dict(id="h1", badge="refuted", title="H1", sub="Majority-vote backfire" if en else "다수결 역효과",
+     dict(id="h1", badge="refuted", title="Majority-Vote Backfire" if en else "다수결 역효과", sub="Project H1: voting on problems a model solves only sometimes" if en else "H1 프로젝트: 가끔만 맞히는 문제에서의 다수결",
           q="When a model sometimes answers correctly, does majority voting fail on more than half of those problems?" if en
             else "모델이 가끔 정답을 내는 문제에서 다수결은 절반 넘게 틀릴까?",
           one=f"Refuted in 4 of 4 conditions; backfire {nw(pct(refute_lo) + '–' + pct(refute_hi))}." if en else f"네 조건 모두에서 가설이 반증됐습니다. 역효과 비율은 {nw(pct(refute_lo) + '~' + pct(refute_hi))}입니다.",
           blurb="Tested whether majority voting backfires more often than it helps." if en else "다수결이 도움이 되는 경우보다 역효과를 내는 경우가 더 잦은지 시험했습니다."),
-     dict(id="paper5", badge="progress", title="Paper 5",
-          sub="Predicting success via internal signals" if en else "내부 신호로 성공 예측",
+     dict(id="paper5", badge="progress", title="Success Signals" if en else "성공 예측 신호",
+          sub="Paper 5: predicting success from internal signals" if en else "Paper 5: 내부 신호로 성공 예측",
           q="Can an agent's early internal signal predict whether it will succeed, or does it only reflect how well it was trained?" if en
             else "에이전트의 초기 내부 신호로 성공 여부를 예측할 수 있을까, 아니면 그 신호는 학습 정도만 반영할까?",
           one=(f"An early AUROC of {f3(p5['phase1i']['det_d0_lf']['total']['v'])} is mostly explained by training setting k; a stricter follow-up found no detectable signal ({f3(p5['phase2b']['main']['auroc'])})." if en
                else f"초기 AUROC {f3(p5['phase1i']['det_d0_lf']['total']['v'])}은 대부분 학습 설정 k로 설명되고, 더 엄격한 후속 실험에서는 신호가 검출되지 않았습니다({f3(p5['phase2b']['main']['auroc'])})."),
           blurb="A closer look at what signals success." if en else "성공을 미리 알려 주는 신호가 무엇인지 살펴봅니다."),
-     dict(id="llm-internal-computing", badge="partial", title="LLM Internal Computing",
-          sub="Verifying a deterministic computer inside an LLM" if en else "LLM 안의 결정론적 컴퓨터 검증",
+     dict(id="llm-internal-computing", badge="partial", title="Computer Inside an LLM" if en else "LLM 속 컴퓨터",
+          sub="LLM Internal Computing: unit-test reproduction" if en else "LLM Internal Computing: 단위 테스트 재현",
           q="Do the unit tests of two upstream projects that embed a deterministic computer in an LLM pass at pinned commits?" if en
             else "LLM 안에 결정론적 컴퓨터를 넣은 두 업스트림 프로젝트의 단위 테스트는 고정한 커밋에서 통과할까?",
           one=(f"First run: {ll['qwenpu']['passed']} of {ll['qwenpu']['collected']} and {ll['qwenputer']['passed']} of {ll['qwenputer']['collected']} tests passed. No performance claims." if en
                else f"첫 실행에서는 테스트 {ll['qwenpu']['collected']}개 중 {ll['qwenpu']['passed']}개, {ll['qwenputer']['collected']}개 중 {ll['qwenputer']['passed']}개가 통과했습니다. 성능에 대한 주장은 하지 않습니다."),
           blurb="Unit-test reproduction of two upstream projects. No performance claims." if en else "두 업스트림 프로젝트의 단위 테스트를 재현했습니다. 성능에 대한 주장은 하지 않습니다."),
-     dict(id="world-model", badge="exploratory", title="Study 4" if en else "연구 4",
-          sub="World-model study" if en else "월드 모델 연구",
+     dict(id="world-model", badge="exploratory", title="World Model" if en else "월드 모델",
+          sub="Study 4: what an untrained network already explains" if en else "연구 4: 학습 없이도 설명되는 몫",
           q=("The original report measures three things, blocked-move prediction, a position probe and a causal intervention, at 3,000, 12,000 and 24,000 steps in two environments (maze, empty)." if en
              else "원본 보고서는 두 환경(maze, empty)에서 학습 3,000·12,000·24,000스텝 시점에 막힘 예측, 위치 프로브, 인과 개입의 세 가지를 측정합니다."),
           one=(f"maze at 3000 steps: position probe {f3(m['probe3000'])}, untrained network {f3(m['probe3000_untrained'])} (share explained by the untrained network: {m['untrained_share_pct']}%)." if en
@@ -96,22 +117,22 @@ def build(lang, D):
           one=(f"No saving on Sonnet 5.5 ({nw(f'{Cx_lo:.2f}–{Cx_hi:.2f}×')} full history); {Cx_hk:.2f}× on Haiku 5.5 above 100K tokens. Trimming the fixed per-call context mattered more." if en
                else f"Sonnet 5.5에서는 절감 효과가 없었고(전체 기록 대비 {nw(f'{Cx_lo:.2f}~{Cx_hi:.2f}배')}), Haiku 5.5에서는 100K 토큰을 넘는 경우 {Cx_hk:.2f}배였습니다. 호출마다 붙는 고정 컨텍스트를 줄이는 편이 효과가 더 컸습니다."),
           blurb="83 graded runs on three Claude models; one pre-registered prediction falsified." if en else "Claude 모델 3종으로 채점된 실행 83회를 진행했고, 사전등록한 예측 하나는 반증됐습니다."),
-     dict(id="anc-fxapa", badge="progress", title="Low-order FxAPA for ANC" if en else "능동소음제어용 저차 FxAPA",
-          sub="Active noise control, simulation and measured room responses" if en else "능동소음제어, 시뮬레이션과 실측 방 응답",
+     dict(id="anc-fxapa", badge="progress", title="Noise-Control Filter" if en else "소음 제어 필터",
+          sub="Low-order FxAPA for active noise control" if en else "능동소음제어용 저차 FxAPA",
           q=("Does a low-order affine-projection filter (FxAPA, K = 2) cancel noise better than a tuned FxNLMS, and does the gain survive measured acoustic paths?" if en
              else "저차 아핀 투영 필터(FxAPA, K = 2)가 튜닝된 FxNLMS보다 소음을 더 잘 지우는가, 그리고 그 이득이 실측 음향 경로에서도 남는가?"),
           one=(f"On simulated plants it converges faster (+{An['mimo_whole_run_db']:.2f} dB over the whole run) but ends about level; on {An['measured_plants']} measured room responses the broadband gain is {An['measured_broadband_db']:+.2f} dB." if en
                else f"시뮬레이션 플랜트에서는 더 빨리 수렴하지만(전체 구간 +{An['mimo_whole_run_db']:.2f} dB) 정상상태는 비슷하고, 실측 방 응답 {An['measured_plants']}개에서 광대역 이득은 {An['measured_broadband_db']:+.2f} dB입니다."),
           blurb="A simulation study; no physical hardware was tested." if en else "시뮬레이션 연구이며, 실제 장비로는 실험하지 않았습니다."),
-     dict(id="apts-x", badge="progress", title="APTS-X Runtime Risk",
-          sub="Online calibration of HPC job walltime limits" if en else "HPC 작업 시간 상한의 온라인 보정",
+     dict(id="apts-x", badge="progress", title="Runtime Limits" if en else "실행 시간 상한",
+          sub="APTS-X: online calibration of HPC walltime limits" if en else "APTS-X: HPC 작업 시간 상한의 온라인 보정",
           q=("When job runtimes drift, can an online-recalibrated upper bound keep the overrun rate near its target where a fixed 2× rule cannot?" if en
              else "작업 실행 시간 분포가 바뀔 때, 온라인으로 다시 보정한 상한이 고정 2배 규칙과 달리 초과율을 목표 근처로 지킬 수 있는가?"),
           one=(f"In a synthetic drift test ({Ap['seeds']} seeds), coverage after the shift was {Ap['coverage_after_shift']['fixed_2x']:.2f}% for fixed 2× and {Ap['coverage_after_shift']['aci_90']:.2f}% for adaptive conformal (target 90%). The full public trace was not run." if en
                else f"합성 분포 변화 실험(시드 {Ap['seeds']}개)에서 변화 후 coverage는 고정 2배 {Ap['coverage_after_shift']['fixed_2x']:.2f}%, 적응형 conformal {Ap['coverage_after_shift']['aci_90']:.2f}%(목표 90%)였습니다. 공개 trace 전체는 돌리지 않았습니다."),
           blurb="A research prototype on synthetic drift and a 1,000-row public sample." if en else "합성 분포 변화와 공개 표본 1,000행으로 만든 연구 프로토타입입니다."),
-     dict(id="algorithm-innovation", badge="mixed", title="Algorithm Innovation" if en else "알고리즘 혁신",
-          sub="A cache-line approximate membership filter" if en else "캐시 라인 하나만 읽는 근사 멤버십 필터",
+     dict(id="algorithm-innovation", badge="mixed", title="Cache-Line Filter" if en else "캐시 라인 필터",
+          sub="A membership filter that reads one cache line" if en else "캐시 라인 하나만 읽는 근사 멤버십 필터",
           q=("With equal memory, can an insert-only filter that reads one cache line, with fingerprint length following block load, beat blocked Bloom and Prefix filter at a practical cost?" if en
              else "블록 부하에 따라 지문 길이를 바꾸고 캐시 라인 하나만 읽는 삽입 전용 필터는, 같은 메모리에서 실용적인 비용으로 blocked Bloom과 Prefix filter를 이길 수 있을까?"),
           one=(f"False-positive rate {nw(f3(Al['h1'][-1][1]) + '–' + f3(Al['h1'][0][1]))} of blocked Bloom at equal memory. Prefetching cut negative queries to {Al['phase2']['neg_after'][0]}–{Al['phase2']['neg_after'][1]} ns, but most speed goals were missed; the core idea was already published (TinySet)." if en
@@ -140,8 +161,8 @@ def build(lang, D):
           blurb="2,240 ideas scored by two LLM judges; one human rater checked 72 of them." if en else "아이디어 2,240개를 LLM 심사 모델 2개가 채점했고, 사람 평가자 한 명이 그중 72개를 확인했습니다."),
     ] + R
     C["research"] = R
-    C["research_intro"] = ("Twelve lines of work, newest first. Each page states what was measured, what failed, and what was not checked." if en
-                           else "연구 12건을 최신순으로 정리했습니다. 각 페이지에는 무엇을 측정했는지, 무엇이 실패했는지, 무엇을 확인하지 않았는지 적었습니다.")
+    C["research_intro"] = ("Twelve studies in four themes. Each page states what was measured, what failed, and what was not checked." if en
+                           else "연구 12건을 네 주제로 묶었습니다. 각 페이지에는 무엇을 측정했는지, 무엇이 실패했는지, 무엇을 확인하지 않았는지 적었습니다.")
     C["home_research_lead"] = ("We explore fundamental questions in AI, from retrieval and majority voting to memory, creativity and what models represent inside. Every page states what failed and what was not checked." if en
                                else "검색과 다수결에서 기억, 창의성, 모델의 내부 표현까지 AI의 근본적인 질문을 다룹니다. 모든 페이지에는 실패한 것과 확인하지 않은 것도 함께 적었습니다.")
 
@@ -248,7 +269,7 @@ def build(lang, D):
               "사전등록(pre-registration) 문서를 찾지 못했습니다. 가설 문장은 코드의 판정 규칙에서 읽어 낸 것이므로, 결과는 그 규칙에 따른 판정으로 표시하고 사전등록 결과로 표시하지 않습니다"])),
      ("h2", "Reproduce" if en else "재현"),
      ("p", ("The release repository holds the 16 samples per problem, the scoring code and the expected values. <code>python code/recompute.py &amp;&amp; python code/check.py</code> recomputes the tables above and checks them against the expected values; it takes a few seconds on a laptop CPU and needs no GPU." if en
-            else "공개 저장소에는 문제마다 뽑은 샘플 16개, 채점 코드, 기대값 파일이 있습니다. <code>python code/recompute.py &amp;&amp; python code/check.py</code> 한 줄이 위 표를 다시 계산하고 기대값과 대조합니다. 노트북 CPU로 몇 초 걸리고 GPU는 필요 없습니다.")),
+            else "저장소(공개 예정)에는 문제마다 뽑은 샘플 16개, 채점 코드, 기대값 파일이 있습니다. <code>python code/recompute.py &amp;&amp; python code/check.py</code> 한 줄이 위 표를 다시 계산하고 기대값과 대조합니다. 노트북 CPU로 몇 초 걸리고 GPU는 필요 없습니다.")),
      ("h2", "Verification and AI use" if en else "검증과 AI 활용"),
      ("p", ("The result tables were recomputed by the release script from the saved samples on 2026-12-18 and match its expected-values file. AI-assisted implementation; this page does not itemise who wrote which lines. No independent review." if en
             else "결과 표의 수치는 2026년 12월 18일 공개용 스크립트로 저장된 샘플에서 다시 계산했고, 기대값 파일과 일치했습니다. 구현에는 AI의 도움을 받았으며, 어느 줄을 누가 썼는지는 따로 적지 않습니다. 독립적인 검토는 받지 않았습니다.")),
@@ -877,11 +898,12 @@ def build(lang, D):
       title="Contact" if en else "연락",
       body=("For now, GitHub is the contact channel." if en else "지금은 GitHub로 연락을 받습니다."),
       link_label="github.com/SeoJunLee-code")
-    C["title"] = (dict(home="AEVORIN — Independent AI Research & Engineering", research="Research", projects="Projects", about="About", contact="Contact", notfound="Page not found") if en
-                  else dict(home="AEVORIN — Independent AI Research & Engineering", research="연구", projects="프로젝트", about="소개", contact="연락", notfound="페이지를 찾을 수 없습니다"))
+    C["title"] = (dict(home="AEVORIN — Independent AI Research & Engineering", research="Research", projects="Projects", evidence="Evidence map", about="About", contact="Contact", notfound="Page not found") if en
+                  else dict(home="AEVORIN — Independent AI Research & Engineering", research="연구", projects="프로젝트", evidence="근거 지도", about="소개", contact="연락", notfound="페이지를 찾을 수 없습니다"))
     C["desc"] = "Independent AI research and engineering. Beyond What Exists. Exploring the boundaries of intelligence." if en else "독립적인 AI 연구와 엔지니어링. Beyond What Exists. 지능의 경계를 탐구합니다."
     # per-page meta descriptions (detail pages use each study's result sentence `one`; see build.py)
-    C["descs"] = {"": C["desc"], "research/": C["research_intro"], "projects/": C["projects"]["intro"],
+    C["evidence_lead"] = ("Where this site shows each skill, and what it does not show yet." if en else "이 사이트가 각 역량을 어디서 보여 주는지, 아직 보여 주지 못하는 것은 무엇인지 정리했습니다.")
+    C["descs"] = {"": C["desc"], "research/": C["research_intro"], "projects/": C["projects"]["intro"], "evidence/": C["evidence_lead"],
                   "about/": about_first, "contact/": C["contact"]["body"]}
     # accessible names (not rendered with the web fonts)
     C["aria"] = (dict(menu="Menu", lang="Language", main="Main", scroll="Go to research", pager="More research") if en
@@ -925,16 +947,23 @@ def build(lang, D):
     C["home_build"] = dict(
         kicker="ABOUT" if en else "소개",
         title="SeoJunLee",
-        intro=("Runs small experiments on AI systems and builds the tools to test them. The questions and what gets published are the author's choice; most of the code is written with Claude Code." if en
-               else "AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만들고 있습니다. 질문과 공개할 내용은 저자가 정하고, 코드는 대부분 Claude Code의 도움을 받아 작성합니다."),
-        more="About" if en else "소개 보기")
+        intro=("I run small experiments on AI systems and build the tools to test them. I choose the questions and what gets published; most of the code is written with Claude Code." if en
+               else "AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만들고 있습니다. 질문과 공개할 내용은 제가 정하고, 코드는 대부분 Claude Code의 도움을 받아 작성합니다."),
+        more="About" if en else "소개 보기",
+        evidence="Evidence map" if en else "근거 지도")
     C["projects"]["items"].insert(0, dict(
         title="Kiln",
         sub="Open-source game engine for AI agents" if en else "AI 에이전트가 쓰는 오픈소스 게임 엔진",
         body=("Scenes are plain text, the core gives the same result every run, and a game can be checked without a window. An agent drives it through a single MCP tool, and the engine can search for an input that finishes a level." if en
               else "장면은 글로 된 파일이고, 핵심 계산은 매번 같은 결과를 냅니다. 창 없이도 게임을 검사할 수 있고, 에이전트는 MCP 도구 하나로 엔진을 씁니다. 엔진이 스스로 단계를 끝내는 입력을 찾아 주기도 합니다."),
-        ai=(f'Only days old; no person has play-tested a game made with it yet. {K["claude_coauthored"]} of {K["commits"]} commits carry a Claude co-author tag (checked {CONTRIB["checked"]}).' if en
-            else f'만든 지 얼마 되지 않았고, 사람이 직접 해 본 게임은 아직 없습니다. 커밋 {K["commits"]}개 중 {K["claude_coauthored"]}개에 Claude 공동 작성 표시가 있습니다({CONTRIB["checked"]} 확인).'),
-        repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기"))
+        ai=(f'Only days old; no person has play-tested a game made with it yet. {K["claude_coauthored"]} of {K["commits"]} commits carry a Claude co-author tag (checked {K["checked"]}).' if en
+            else f'만든 지 얼마 되지 않았고, 사람이 직접 해 본 게임은 아직 없습니다. 커밋 {K["commits"]}개 중 {K["claude_coauthored"]}개에 Claude 공동 작성 표시가 있습니다({K["checked"]} 확인).'),
+        repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기",
+        record_head="Engineering record" if en else "엔지니어링 기록",
+        record=kiln_record(lang, K)))
+    C["case"] = case_rows(lang, D)
+    C["case_steps"] = STEPS[lang]
+    C["case_labels"] = CASE_LABELS[lang]
+    C["evidence"] = evidence_page(lang, C)
     C["projects"]["intro"] = ("Things built, not research results. Other projects stay private." if en else "연구 결과가 아니라 직접 만든 결과물입니다. 그 밖의 프로젝트는 비공개입니다.")
     return C

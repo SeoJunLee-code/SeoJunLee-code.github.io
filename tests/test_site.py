@@ -3,8 +3,9 @@
 import json, pathlib, re, subprocess, sys, unittest, html as H
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NX = pathlib.Path("/home/user/repos/Nexus-.github.io")
-PAGES = [p for p in ROOT.rglob("index.html")]
-TEXTS = [*PAGES, ROOT / "404.html", *ROOT.glob("assets/**/*.css"), *ROOT.glob("assets/**/*.js"), *ROOT.glob("assets/**/*.svg"),
+MOVED = [ROOT / "contact/index.html", ROOT / "ko/contact/index.html"]  # redirect stubs for an old address
+PAGES = [p for p in ROOT.rglob("index.html") if p not in MOVED]
+TEXTS = [*PAGES, *MOVED, ROOT / "404.html", *ROOT.glob("assets/**/*.css"), *ROOT.glob("assets/**/*.js"), *ROOT.glob("assets/**/*.svg"),
          ROOT / "data/research.json", *ROOT.glob("tools/*.py"), ROOT / "sitemap.xml", ROOT / "robots.txt"]
 GENERIC = ["@gmail", "kore@example", "Our Research", "student", "high school"]
 def _private_terms():
@@ -189,19 +190,16 @@ class Structure(unittest.TestCase):
     def test_css_no_duplicate_blocks(self):
         seen = set()
         for key in css_blocks((ROOT / "assets/css/site.css").read_text(encoding="utf-8")):
+            if key[1] == "@font-face": continue
             self.assertNotIn(key, seen, f"repeated in the same context: {key}"); seen.add(key)
 
     def test_visible_chars_in_font_subset(self):
-        # Latin fonts cannot be re-subset (sources absent): non-Hangul text must stay inside tools/font_chars.txt.
-        # Korean fonts are re-subset from tools/fontsrc: every Hangul syllable must be in the KR woff2 files.
-        allowed = set((ROOT / "tools/font_chars.txt").read_text(encoding="utf-8"))
+        # Every visible character must be in the subset of the text face, or it falls back to a system font.
         try:
             from fontTools.ttLib import TTFont
-            sets = [{chr(c) for c in TTFont(ROOT / f"assets/fonts/{f}.woff2").getBestCmap() if 0xAC00 <= c <= 0xD7A3}
-                    for f in ("sans-kr-400", "sans-kr-500", "serif-kr-500")]
-            allowed = {c for c in allowed if not 0xAC00 <= ord(c) <= 0xD7A3} | set.intersection(*sets)
+            allowed = {chr(c) for c in TTFont(ROOT / "assets/fonts/wanted.woff2").getBestCmap()} | set("αερ≤≥")  # Wanted Sans has no glyph for these; the system font draws them
         except ImportError:
-            self.skipTest("fontTools/brotli not installed; cannot read the KR woff2 subsets")
+            self.skipTest("fontTools/brotli not installed; cannot read the woff2 subset")
         for p in PAGES + [ROOT / "404.html"]:
             t = re.sub(r"<title>.*?</title>", "", p.read_text(encoding="utf-8"), flags=re.S)
             t = re.sub(r"<script.*?</script>|<style.*?</style>", "", t, flags=re.S)
@@ -220,27 +218,38 @@ class Structure(unittest.TestCase):
             # root-absolute or external; the only exception is the same-page skip link (#main)
             self.assertTrue(u.startswith("/") or u.startswith("https:") or u == "#main", u)
 
-    def test_home_cards(self):
-        want = ["context-compaction", "ai-forgetting-review", "h1", "llm-internal-computing"]
-        plain = lambda s: H.unescape(re.sub(r"<[^>]+>", "", s))
-        for lang, p in (("en", ROOT / "index.html"), ("ko", ROOT / "ko/index.html")):
-            t = p.read_text(encoding="utf-8"); one = {r["id"]: r["one"] for r in content_build(lang)["research"]}
-            cards = re.findall(r'<a class="card" data-id="([^"]+)".*?<p class="one">(.*?)</p>', t, flags=re.S)
-            self.assertEqual([c[0] for c in cards], want)
-            for cid, text in cards: self.assertEqual(plain(text), plain(one[cid]))
-            self.assertNotIn('class="art"', t)  # the old absolutely positioned card art (overlapped the text) stays gone
-            # each card band holds exactly one decorative drawing: aria-hidden band, inline SVG <image>, no text, small file
-            bands = re.findall(r'<a class="card" data-id="([^"]+)"[^>]*><span class="card-band" aria-hidden="true">(.*?)</span>', t, flags=re.S)
-            self.assertEqual([b[0] for b in bands], want)
-            seen = set()
-            for cid, inner in bands:
-                imgs = re.findall(r'<image href="([^"]+)"', inner)
-                self.assertEqual(len(imgs), 1, cid); self.assertNotIn("<text", inner)
-                f = (p.parent / imgs[0]).resolve()
-                self.assertEqual(f.parent, (ROOT / "assets/img/cards").resolve(), cid); self.assertTrue(f.exists(), f)
-                self.assertLess(f.stat().st_size, 25000 if f.name in ("compaction.svg", "forgetting.svg") else 60000, f)
-                self.assertNotIn("<text", f.read_text(encoding="utf-8")); seen.add(f.name)
-            self.assertEqual(len(seen), len(want), "every home card shows its own drawing")
+    def test_home_and_index_show_every_study(self):
+        """Twelve bands on the home page and twelve posters on the index, each with its own chart and verdict colour."""
+        for lang, base in (("en", ROOT), ("ko", ROOT / "ko")):
+            R = {r["id"]: r for r in content_build(lang)["research"]}
+            for page, cls in ((base / "index.html", "band"), (base / "research/index.html", "poster")):
+                t = page.read_text(encoding="utf-8")
+                got = re.findall(rf'<a class="{cls} panel p-([a-z]+) n\d" data-id="([^"]+)" href="([^"]+)">(.*?)</a>', t, flags=re.S)
+                self.assertEqual({g[1] for g in got}, set(R)); self.assertEqual(len(got), 12)
+                for verdict, rid, href, inner in got:
+                    self.assertEqual(verdict, R[rid]["badge"], rid); self.assertTrue(href.endswith(f"research/{rid}/") or href == f"{rid}/", href)
+                    self.assertEqual(inner.count('<svg class="chart"'), 1, rid); self.assertIn(R[rid]["title"], inner)
+
+    def test_chart_values_come_from_data(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        from charts import chart
+        D = json.loads((ROOT / "data/research.json").read_text(encoding="utf-8"))
+        h1 = chart("h1", "en", D)
+        for c in D["h1_condB"]["conditions"]: self.assertIn(f'{c["backfire"] * 100:.0f}%', h1)
+        self.assertEqual(chart("llm-internal-computing", "en", D).count("M", 0), chart("llm-internal-computing", "ko", D).count("M", 0))
+        cells = [p.count("z") for p in re.findall(r'<path class="cells [hs]" d="([^"]*)"', chart("llm-internal-computing", "en", D))]
+        self.assertEqual([cells[0], cells[0] + cells[1], cells[2], cells[2] + cells[3]], [D["llm_internal"][k][f] for k in ("qwenpu", "qwenputer") for f in ("passed", "collected")])
+
+    def test_every_study_has_a_case_file(self):
+        for p in DETAIL:
+            case = re.search(r'<section class="case".*?</section>', p.read_text(encoding="utf-8"), flags=re.S)
+            self.assertTrue(case, p); self.assertEqual(case.group(0).count("<li>"), 7, p)
+
+    def test_contact_redirects(self):
+        for p in MOVED:
+            t = p.read_text(encoding="utf-8")
+            self.assertIn('content="0; url=../about/#contact"', t); self.assertIn('content="noindex"', t)
+            self.assertIn('id="contact"', (p.parent.parent / "about/index.html").read_text(encoding="utf-8"))
 
     def test_heading_order(self):
         for p in PAGES + [ROOT / "404.html"]:

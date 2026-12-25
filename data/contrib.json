@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-02",
+ "checked": "2026-12-24",
  "prs": [
   {
    "repo": "splashxmoon/friday-code",
@@ -45,7 +45,7 @@
    "repo": "elastic/detection-rules",
    "number": 7185,
    "state": "open",
-   "title": "Fix Firefox registry path in DNS-over-HTTPS Enabled detection rule",
+   "title": "[Rule Tuning] DNS-over-HTTPS Enabled via Registry: fix registry keys and query logic",
    "url": "https://github.com/elastic/detection-rules/pull/7185",
    "author": "SeoJunLee-code"
   },
@@ -75,6 +75,7 @@
   }
  ],
  "kiln": {
+  "checked": "2026-12-02",
   "commits": 199,
   "claude_coauthored": 184,
   "license": "MIT",

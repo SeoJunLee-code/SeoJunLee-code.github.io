@@ -240,6 +240,20 @@ class Structure(unittest.TestCase):
         cells = [p.count("z") for p in re.findall(r'<path class="cells [hs]" d="([^"]*)"', chart("llm-internal-computing", "en", D))]
         self.assertEqual([cells[0], cells[0] + cells[1], cells[2], cells[2] + cells[3]], [D["llm_internal"][k][f] for k in ("qwenpu", "qwenputer") for f in ("passed", "collected")])
 
+    def test_wall_values_come_from_data(self):
+        """The block wall on the home page: counts, shares and costs equal data/research.json, and every block group has a label."""
+        D = json.loads((ROOT / "data/research.json").read_text(encoding="utf-8"))
+        cs = D["h1_condB"]["conditions"]; h5 = D["forgetting"]["d"]["h5"]; G = {r[0]: r[2]["G5"][0] for r in D["context"]["rel_g0"]}
+        want = {"votes": [[round(c["backfire"] * c["n_nondegenerate"]), c["n_nondegenerate"]] for c in cs], "kept": [[h5["perword"]], [h5["lru"]]],
+                "cost": [[G[k]] for k in ("Sonnet T4", "Sonnet T5", "Opus T3", "Haiku T3")]}
+        for c, (k, n) in zip(cs, want["votes"]): self.assertAlmostEqual(k / n, c["backfire"], delta=.0006)  # whole problems, not rounded shares
+        for p in (ROOT / "index.html", ROOT / "ko/index.html"):
+            t = p.read_text(encoding="utf-8")
+            for kind, groups in want.items():
+                m = re.search(rf'data-wall="{kind}" data-max="[^"]+" data-groups="([^"]+)">(.*?)</section>', t, flags=re.S)
+                self.assertEqual(json.loads(m.group(1)), groups, p); self.assertEqual(m.group(2).count('class="lb"'), len(groups) + 1)
+                self.assertEqual(m.group(2).count('<svg class="chart"'), 1)  # the still chart stays for browsers without WebGL 2
+
     def test_every_study_has_a_case_file(self):
         for p in DETAIL:
             case = re.search(r'<section class="case".*?</section>', p.read_text(encoding="utf-8"), flags=re.S)

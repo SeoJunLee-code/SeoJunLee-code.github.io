@@ -1,11 +1,11 @@
-// The site works without this file; it adds three things.
+// The site works without this file; it adds four things.
 (function () {
   // 1. Charts draw themselves when they come into view.
-  var charts = document.querySelectorAll('.draw');
+  var charts = document.querySelectorAll('.draw,.strip,.feat');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.1 });
+    }, { threshold: 0.12 });
     charts.forEach(function (c) { io.observe(c); });
   } else charts.forEach(function (c) { c.classList.add('in'); });
 
@@ -45,4 +45,20 @@
       scrollTo({ top: top, behavior: 'auto' });
     });
   });
+
+  // 4. Page to page, a study header grows out of the panel that led to it, and shrinks back on return.
+  var name = function (el, n) { if (el) el.style.viewTransitionName = n; }, head = document.querySelector('.study');
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a.band,a.poster,a.pg'); if (!a) return;
+    name(head, 'none'); name(a, 'study');
+  });
+  addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('a.band,a.poster,a.pg').forEach(function (a) { name(a, ''); }); });
+  addEventListener('pagereveal', function (e) {
+    if (!e.viewTransition) return;
+    var from = window.navigation && navigation.activation && navigation.activation.from, m = from && from.url && from.url.match(/research\/([^/]+)\//);
+    var back = m && document.querySelector('a[data-id="' + m[1] + '"]');
+    if (head) name(head, 'study'); else if (back) name(back, 'study');
+    e.viewTransition.finished.finally(function () { name(back, ''); });
+  });
+  if (head) name(head, 'study');
 })();

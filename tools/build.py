@@ -35,8 +35,9 @@ UI = {
     "en": dict(lead="I run small experiments on AI, and build the tools they need. What failed is published next to what held.",
                key={"refuted": "refuted", "mixed": "mixed", "partial": "partly reproduced", "exploratory": "exploratory", "progress": "in progress", "prototype": "prototype"},
                strip="All twelve studies", key_head="Colour is the verdict", key_note="Blue held up. Red did not. White is still open.",
-               feat=(("ai-forgetting-review", "What should an AI forget first?", "Judge by content, not by age."),
-                     ("h1", "Does majority voting fail more than half the time?", "No."),
+               hint="Click the wall.", keep=("By content", "By recency"), keep_note="100 blocks = every turn that was needed. Sunken ones were forgotten.", base="cost of keeping everything = 1", votes="1 block = 1 problem the model sometimes solves. Black: the majority was wrong.",
+               feat=(("h1", "Does majority voting fail more than half the time?", "No."),
+                     ("ai-forgetting-review", "What should an AI forget first?", "Judge by content, not by age."),
                      ("context-compaction", "Does compacting a chat save Claude Code usage?", "It depends on the model.")),
                read="Read the study", all_r="All twelve studies", built="Things I built", play="Play it here", keys="Arrow keys or WASD to move, Z or Space to act.", more_p="All projects",
                oss="Fixes sent to other people's projects", more_o="All contributions", caption="Four example scenes from the Kiln repository, running in the browser",
@@ -46,8 +47,9 @@ UI = {
     "ko": dict(lead="AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만듭니다. 틀린 결과도 맞은 결과와 똑같이 싣습니다.",
                key={"refuted": "반증", "mixed": "혼합", "partial": "부분 재현", "exploratory": "탐색", "progress": "진행 중", "prototype": "프로토타입"},
                strip="연구 12건", key_head="색이 곧 판정입니다", key_note="파랑은 버틴 결과, 빨강은 반증된 결과, 흰색은 아직 모르는 것입니다.",
-               feat=(("ai-forgetting-review", "AI는 무엇부터 잊어야 할까?", "오래된 순서가 아니라 내용으로."),
-                     ("h1", "다수결은 절반 넘게 틀릴까?", "아니요."),
+               hint="벽을 눌러 보세요.", keep=("내용 기준", "최근성 기준"), keep_note="블록 100개 = 필요한 턴 전체. 꺼진 블록은 잊은 턴입니다.", base="전부 유지할 때의 비용 = 1", votes="블록 1개 = 모델이 때때로 맞히는 문제 1개. 검은 블록은 다수결이 틀린 문제입니다.",
+               feat=(("h1", "다수결은 절반 넘게 틀릴까?", "아니요."),
+                     ("ai-forgetting-review", "AI는 무엇부터 잊어야 할까?", "오래된 순서가 아니라 내용으로."),
                      ("context-compaction", "대화를 압축하면 Claude Code 사용량이 줄까?", "모델에 따라 다릅니다.")),
                read="연구 보기", all_r="연구 12건 전체 보기", built="직접 만든 것", play="여기서 플레이", keys="방향키나 WASD로 움직이고, Z나 스페이스로 동작합니다.", more_p="프로젝트 전체 보기",
                oss="다른 사람의 프로젝트에 보낸 수정", more_o="기여 전체 보기", caption="Kiln 저장소의 예제 장면 네 개이며, 브라우저에서 실행한 화면입니다",
@@ -134,7 +136,7 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
 <html lang="{lang}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{full_title}</title><meta name="description" content="{d}"><meta name="theme-color" content="#eceef2">
+<title>{full_title}</title><meta name="description" content="{d}"><meta name="theme-color" content="{"#2a3bff" if home else "#eceef2"}">
 {meta}<link rel="icon" href="{assets}/img/favicon.svg" type="image/svg+xml">
 {preload}<link rel="stylesheet" href="{assets}/css/site.css">
 <script>document.documentElement.classList.add('js')</script></head>
@@ -143,10 +145,10 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
 <header class="nav"><a class="logo" href="{lk(lang, "")}" aria-label="AEVORIN">{MARK}<span>AEVORIN</span></a>
 <nav class="menu" aria-label="{A["main"]}">{nav}</nav>{sw}</header>
 {body}
-<footer class="foot"><p class="slogan"{en_attr}>{B["slogan_a"]}<em>{B["slogan_b"]}</em></p>
+<footer class="foot"{' data-wall="slogan"' if home else ""}><p class="slogan"{en_attr}>{B["slogan_a"]}<em>{B["slogan_b"]}</em></p>
 <div class="foot-in"><p{en_attr}>{B["support"]}</p><div class="foot-links">{nav}<a href="{GITHUB}" rel="noopener">GitHub ↗</a></div></div>
 </footer>
-<script src="{assets}/js/site.js" defer></script>
+<script src="{assets}/js/site.js" defer></script>{f'<script src="{assets}/js/wall.js" defer></script>' if home else ""}
 </body></html>"""
 
 def key_list(lang, C):
@@ -174,13 +176,33 @@ def poster(lang, path, r):
             f'<span class="ps-fig" aria-hidden="true"><b>{fig}</b> <span>{cap[0 if lang == "en" else 1]}</span></span>'
             f'<h3>{r["title"]}</h3><p class="sub">{r["sub"]}</p></a>')
 
+def wall(rid, lang):
+    """What the block wall (assets/js/wall.js) builds behind a featured study: its data attributes and its labels.
+    Every number comes from data/research.json; the still chart next to it shows the same study without WebGL."""
+    U = UI[lang]
+    if rid == "h1":  # one block per problem with a split vote; the raised ones are those the majority got wrong
+        cs = D["h1_condB"]["conditions"]
+        kind, groups, top = "votes", [[round(c["backfire"] * c["n_nondegenerate"]), c["n_nondegenerate"]] for c in cs], 0
+        labels = [f'{ {"gsm8k": "GSM8K", "math500": "MATH-500"}[c["dataset"]]} {c["model"]} <b>{g[0]} / {g[1]}</b>' for c, g in zip(cs, groups)] + [U["votes"]]
+    elif rid == "ai-forgetting-review":  # one tile per percent of the needed turns
+        h = D["forgetting"]["d"]["h5"]
+        kind, groups, top = "kept", [[h["perword"]], [h["lru"]]], 100
+        labels = [f'{n} <b>{v[0]:.1f}%</b>' for n, v in zip(U["keep"], groups)] + [U["keep_note"]]
+    elif rid == "context-compaction":
+        G = {r[0]: r[2]["G5"] for r in D["context"]["rel_g0"]}
+        pick = (("Sonnet T4", "Sonnet 98K"), ("Sonnet T5", "Sonnet 235K"), ("Opus T3", "Opus 206K"), ("Haiku T3", "Haiku 247K"))
+        kind, groups, top = "cost", [[G[k][0]] for k, _ in pick], 1.6
+        labels = [f'{n} <b>{G[k][0]:.2f}×</b>' for k, n in pick] + [U["base"]]
+    return (f' data-wall="{kind}" data-max="{top}" data-groups="{json.dumps(groups, separators=(",", ":"))}"',
+            f'<div class="lbs" aria-hidden="true">{"".join(f"<span class={chr(34)}lb{chr(34)}>{x}</span>" for x in labels)}</div>')
+
 def featured(lang, path, C, by_id):
     U = UI[lang]; out = []
     for rid, q, a in U["feat"]:
-        r = by_id[rid]
-        out.append(f'<section class="feat {panel(r["badge"])}" data-id="{rid}"><div class="feat-t"><h2>{q}</h2><p class="answer">{a}</p><p class="one">{r["one"]}</p>'
+        r = by_id[rid]; attrs, labels = wall(rid, lang)
+        out.append(f'<section class="feat {panel(r["badge"])}" data-id="{rid}"{attrs}><div class="feat-in"><div class="feat-t"><h2>{q}</h2><p class="answer">{a}</p><p class="one">{r["one"]}</p>'
                    f'<a class="go" href="{link(lang, path, lang, f"research/{rid}/")}">{U["read"]}<span class="vh">: {r["title"]}</span> →</a></div>'
-                   f'<div class="feat-c draw" role="img" aria-label="{attr(r["one"])}">{chart(rid, lang, D)}</div></section>')
+                   f'<div class="feat-c draw" role="img" aria-label="{attr(r["one"])}">{chart(rid, lang, D)}</div>{labels}</div></section>')
     return f'<div class="feats">{"".join(out)}</div>'
 
 def kiln_stage(lang, path, C):
@@ -195,7 +217,8 @@ def kiln_section(lang, path, C, record=False):
     k, U = C["projects"]["items"][0], UI[lang]
     h, more = ("h2", "") if record else ("h2", f'<p class="k-more"><a href="{link(lang, path, lang, "projects/")}">{U["more_p"]} →</a></p>')
     rec = f'<div class="k-rec"><h3>{k["record_head"]}</h3><ul>{"".join(f"<li>{x}</li>" for x in k["record"])}</ul></div>' if record else ""
-    return (f'<section class="kiln" id="kiln"><div class="k-t"><{h}>{k["title"]}</{h}><p class="k-sub">{k["sub"]}</p><p>{k["body"]}</p><p class="fine">{k["ai"]}</p>'
+    wl = "" if record else ' data-wall="night"'
+    return (f'<section class="kiln" id="kiln"{wl}><div class="k-t"><{h}>{k["title"]}</{h}><p class="k-sub">{k["sub"]}</p><p>{k["body"]}</p><p class="fine">{k["ai"]}</p>'
             f'<p class="links"><a class="go" href="{k["demo"]}" rel="noopener">{k["demo_label"]} ↗</a><a class="go" href="{k["repo"]}" rel="noopener">GitHub ↗</a></p>{more}</div>{kiln_stage(lang, path, C)}{rec}</section>')
 
 def pr_state(C, x): return f'<span class="st st-{x["state"]}">{C["contrib"]["states"][x["state"]]}</span>'
@@ -245,11 +268,12 @@ def build_site():
                 shown = [x for x in CB["prs"] if x["state"] != "closed"]
                 oss = (f'<section class="oss"><div class="oss-t"><h2>{U["oss"]}</h2><p>{CB["counts"]}</p><a class="go" href="{link(lang, path, lang, "projects/")}#contrib">{U["more_o"]} →</a></div>'
                        f'<ul class="prs">{pr_rows(C, shown)}</ul></section>')
-                body = (f'<main id="main" tabindex="-1"><section class="hero"><h1 class="brand"><span>AEVORIN</span></h1>'
-                        f'<div class="intro"><p class="lead">{U["lead"]}</p><div class="intro-r"><p class="ident"{en_attr}>{C["brand"]["identity"]}</p>'
-                        f'<a class="keylink" href="{link(lang, path, lang, "research/")}#legend">{key_list(lang, C)}</a><p class="fine">{U["key_note"]}</p></div></div>'
-                        f'{strip(lang, path, C)}</section>{featured(lang, path, C, by_id)}'
-                        f'<p class="all"><a href="{link(lang, path, lang, "research/")}">{U["all_r"]} →</a></p>{kiln_section(lang, path, C)}{oss}</main>')
+                body = (f'<canvas id="wall" aria-hidden="true"></canvas><main id="main" tabindex="-1"><section class="hero" data-wall="hero"><h1 class="brand"><span>AEVORIN</span></h1>'
+                        f'<div class="intro"><p class="lead">{U["lead"]}</p><div class="intro-r"><p class="ident"{en_attr}>{C["brand"]["identity"]}</p><p class="hint">{U["hint"]}</p></div></div></section>'
+                        f'{featured(lang, path, C, by_id)}'
+                        f'<section class="twelve"><div class="tw-head"><h2>{U["strip"]}</h2><div><p class="fine">{U["key_note"]}</p>'
+                        f'<a class="keylink" href="{link(lang, path, lang, "research/")}#legend">{key_list(lang, C)}</a></div></div>{strip(lang, path, C)}'
+                        f'<p class="all"><a href="{link(lang, path, lang, "research/")}">{U["all_r"]} →</a></p></section>{kiln_section(lang, path, C)}{oss}</main>')
                 html_ = shell(lang, path, C, C["title"]["home"], body, home=True, desc=desc)
             elif path == "research/":
                 groups = "".join(f'<section class="theme"><h2>{t[0 if en else 1]}</h2><div class="posters">{"".join(poster(lang, path, by_id[i]) for i in t[2])}</div></section>' for t in THEMES)

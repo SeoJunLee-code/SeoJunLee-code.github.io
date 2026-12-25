@@ -5,6 +5,10 @@ Static portfolio site (EN at `/`, KO at `/ko/`): https://seojunlee-code.github.i
 ## Design
 Two inks on cold paper. Blue means a result held up, red means it was refuted, white means still open, and a mixed study is blue with a red foot.
 Each study's picture is a chart of its own data; there are no decorative illustrations.
+
+The home page stands in front of a wall of blocks (`assets/js/wall.js`, plain WebGL 2, no library). It spells the wordmark, then turns over into a relief chart for each featured study as you scroll.
+Sections opt in with `data-wall`; the numbers and labels come from `wall()` in `tools/build.py`, which reads `data/research.json`.
+Without WebGL 2 the page shows the still SVG charts. With reduced motion the wall is drawn but does not move. A slow machine gets bigger blocks, then no shadows.
 The colours of a study are set once, by its `badge`, in the `.p-*` rules of `assets/css/site.css`.
 
 ## Where things are
@@ -13,6 +17,7 @@ The colours of a study are set once, by its `badge`, in the `.p-*` rules of `ass
 | Numbers | `data/research.json` (made by `tools/extract.py`), `data/contrib.json` |
 | Page text | `tools/content.py`; the seven-question case files and the evidence map in `tools/casefile.py`; short design copy in `UI` in `tools/build.py` |
 | Charts | `tools/charts.py`, one per study |
+| Block wall | `assets/js/wall.js`; letter shapes from `tools/letters.py` |
 | Themes and order of studies | `THEMES` in `tools/build.py` |
 | Which repositories may be linked | `tools/public_repos.json` |
 

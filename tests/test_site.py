@@ -193,11 +193,19 @@ class Structure(unittest.TestCase):
             if key[1] == "@font-face": continue
             self.assertNotIn(key, seen, f"repeated in the same context: {key}"); seen.add(key)
 
+    def test_english_pages_leave_the_korean_font_alone(self):
+        # An English page must not preload the Hangul file, and the speculation rules must be valid and never run the home page ahead.
+        for p in PAGES:
+            t = p.read_text(encoding="utf-8")
+            self.assertEqual("wanted-ko.woff2" in t, 'html lang="ko"' in t, p)
+            rules = json.loads(re.search(r'<script type="speculationrules">(.*?)</script>', t).group(1))
+            for w in rules["prerender"][0]["where"]["or"]: self.assertRegex(w["href_matches"], r"^(/ko)?/(research|projects|evidence|about)/\*$")
+
     def test_visible_chars_in_font_subset(self):
         # Every visible character must be in the subset of the text face, or it falls back to a system font.
         try:
             from fontTools.ttLib import TTFont
-            allowed = {chr(c) for c in TTFont(ROOT / "assets/fonts/wanted.woff2").getBestCmap()} | set("αερ≤≥")  # Wanted Sans has no glyph for these; the system font draws them
+            allowed = {chr(c) for f in ("wanted", "wanted-ko") for c in TTFont(ROOT / f"assets/fonts/{f}.woff2").getBestCmap()} | set("αερ≤≥")  # Wanted Sans has no glyph for these; the system font draws them
         except ImportError:
             self.skipTest("fontTools/brotli not installed; cannot read the woff2 subset")
         for p in PAGES + [ROOT / "404.html"]:

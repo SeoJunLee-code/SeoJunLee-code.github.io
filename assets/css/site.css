@@ -1,6 +1,7 @@
 /* AEVORIN. Two inks on cold paper: blue = held up, red = refuted, white = still open.
    Every study panel sets --bg --fg --hi --lo; charts and type take their colours from those. */
-@font-face{font-family:"Wanted";src:url("../fonts/wanted.woff2") format("woff2");font-weight:400 1000;font-display:swap}
+@font-face{font-family:"Wanted";src:url("../fonts/wanted.woff2") format("woff2");font-weight:400 1000;font-display:swap;unicode-range:U+0-10FF,U+1200-2FFF}
+@font-face{font-family:"Wanted";src:url("../fonts/wanted-ko.woff2") format("woff2");font-weight:400 1000;font-display:swap;unicode-range:U+1100-11FF,U+3000-FFEF}
 @font-face{font-family:"Anybody";src:url("../fonts/anybody.woff2") format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
 @view-transition{navigation:auto}
 
@@ -278,6 +279,8 @@ td{border-bottom:1px solid var(--line)}
 /* projects, about, contact, 404 */
 .projs{padding:clamp(48px,7vw,110px) var(--pad) 0}
 .projs>h2{font-size:clamp(28px,3.2vw,48px);margin-bottom:26px}
+.projs-p{max-width:46em;margin-bottom:26px}
+.projs-p.fine{color:var(--soft);margin:22px 0 0}
 .projs>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px}
 .proj{background:#fff;padding:26px 26px 22px;display:flex;flex-direction:column;align-items:flex-start}
 .proj h3{font-size:clamp(26px,2.2vw,34px)}
@@ -361,9 +364,20 @@ td{border-bottom:1px solid var(--line)}
   .wide td:nth-child(4)::before{content:attr(data-h) ": ";font-weight:750;color:var(--ink)}
 }
 
+/* Home page: sections below the fold are laid out when they come near the screen. --h is their usual content height, so the scroll bar stays put. */
+:is(.led,.home .kiln,.home .oss){content-visibility:auto;contain-intrinsic-height:auto var(--h,352px)}
+.led:has(li:nth-child(4)){--h:469px}
+.home :is(.kiln,.oss){--h:600px}
+@media (max-width:639px){
+  .led{--h:740px}
+  .led:has(li:nth-child(4)){--h:950px}
+  .home .kiln{--h:760px}
+  .home .oss{--h:1080px}
+}
+
 /* motion */
 @media (prefers-reduced-motion:no-preference){
-  .js .home :is(.nav,.intro){animation:arrive .9s 1.7s var(--out) both}
+  .js .home :is(.nav,.intro){animation:arrive .7s 1.05s var(--out) both}
   @keyframes arrive{from{opacity:0;transform:translateY(22px)}}
   .js .led:not(.in) .row-s::before{clip-path:inset(0 100% 0 0)}
   .js .led li:nth-child(2) .row-s:not(:hover)::before{transition-delay:.08s}

@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from content import build as build_content, BADGES  # noqa: E402
 from charts import chart, key_figure  # noqa: E402
 from answers import ANSWERS  # noqa: E402
+import speed  # noqa: E402
 
 D = json.load(open(ROOT / "data/research.json", encoding="utf-8"))
 LANGS = ("en", "ko")
@@ -129,7 +130,7 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
     d = attr(desc or C["desc"])
     en_attr = ' lang="en"' if lang == "ko" else ""
     meta = '<meta name="robots" content="noindex">\n' if absolute else head_meta(lang, path, full_title, d, og_type)
-    preload = "".join(f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{assets}/fonts/{f}.woff2">' for f in ("wanted", "anybody"))
+    preload = "".join(f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{assets}/fonts/{f}.woff2">' for f in (("wanted", "wanted-ko", "anybody") if lang == "ko" else ("wanted", "anybody")))
     B = C["brand"]
     return f"""<!doctype html>
 <html lang="{lang}">
@@ -137,8 +138,8 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{full_title}</title><meta name="description" content="{d}"><meta name="theme-color" content="{"#2a3bff" if home else "#eceef2"}">
 {meta}<link rel="icon" href="{assets}/img/favicon.svg" type="image/svg+xml">
-{preload}<link rel="stylesheet" href="{assets}/css/site.css">
-<script>document.documentElement.classList.add('js')</script></head>
+<link rel="stylesheet" href="{assets}/css/site.css">{preload}
+<script>document.documentElement.classList.add('js')</script>{"" if absolute else AHEAD}</head>
 <body class="{"home" if home else "inner"}">
 <a class="skip" href="#main">{B["skip"]}</a>
 <header class="nav"><a class="logo" href="{lk(lang, "")}" aria-label="AEVORIN">{MARK}<span>AEVORIN</span></a>
@@ -149,6 +150,12 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
 </footer>
 <script src="{assets}/js/site.js" defer></script>{f'<script src="{assets}/js/wall.js" defer></script>' if home else ""}
 </body></html>"""
+
+# Browsers that support it get the next page ready when the pointer rests on a link. The home page is only fetched, not run,
+# because running it would start the block wall in the background.
+AHEAD = '<script type="speculationrules">' + json.dumps({
+    "prerender": [{"where": {"or": [{"href_matches": f"{p}/{s}/*"} for p in ("", "/ko") for s in ("research", "projects", "evidence", "about")]}, "eagerness": "moderate"}],
+    "prefetch": [{"where": {"href_matches": ["/", "/ko/"]}, "eagerness": "moderate"}]}, separators=(",", ":")) + "</script>"
 
 def key_list(lang, C):
     counts = {k: sum(1 for r in C["research"] if r["badge"] == k) for k in STATUS_ORDER}
@@ -301,7 +308,7 @@ def build_site():
                     gh = f'<a class="go" href="{i["repo"]}" rel="noopener">GitHub ↗</a>' if PUBLIC.get(i.get("repo")) else f'<span class="fine">{U["private"]}</span>'
                     return f'<article class="proj"><h3>{i["title"]}</h3><p class="sub">{i["sub"]}</p><p>{i["body"]}</p><p class="fine">{i["ai"]}</p>{gh}</article>'
                 body = (f'<main id="main" tabindex="-1">{inner_head(C["projects"]["title"], U["p_lead"])}{kiln_section(lang, path, C, record=True)}'
-                        f'<section class="projs"><h2>{U["others"]}</h2><div>{"".join(proj(i) for i in C["projects"]["items"][1:])}</div></section>'
+                        f'<section class="projs"><h2>{U["others"]}</h2><div>{"".join(proj(i) for i in C["projects"]["items"][1:])}</div></section>{speed.section(lang, D)}'
                         f'<section class="oss" id="contrib"><div class="oss-t"><h2>{CB["title"]}</h2><p>{CB["counts"]}</p><p class="fine">{CB["note"]}</p></div><ul class="prs">{pr_rows(C, CB["prs"])}</ul></section></main>')
                 html_ = shell(lang, path, C, C["title"]["projects"], body, active="projects/", desc=desc)
             elif path == "evidence/":
@@ -343,11 +350,14 @@ def write_assets():
         '<path d="M10 54 27 10H37L54 54H43L32 24 21 54Z" fill="#fff"/><path d="M26 43H38V54H26Z" fill="#ff4a2e"/></svg>', encoding="utf-8")
 
 def subset_fonts():
-    """tools/fontsrc/WantedSansVariable.ttf and Anybody.ttf (both OFL, see README) -> assets/fonts/*.woff2."""
+    """tools/fontsrc/WantedSansVariable.ttf and Anybody.ttf (both OFL, see README) -> assets/fonts/*.woff2.
+    The text face is two files, so an English page never downloads the Hangul; the split matches unicode-range in site.css."""
     src = pathlib.Path(os.environ.get("FONT_SRC", ROOT / "tools/fontsrc"))
     chars = set(map(chr, range(0x20, 0x7F))) | set("‘’“”–—·…→←↗×≥≤±§ε≈−")
     for f in ROOT.rglob("*.html"): chars |= set(f.read_text(encoding="utf-8"))
-    jobs = (("WantedSansVariable.ttf", "wanted", "".join(sorted(chars))),
+    ko = {c for c in chars if 0x1100 <= ord(c) <= 0x11FF or 0x3000 <= ord(c) <= 0xFFEF}
+    jobs = (("WantedSansVariable.ttf", "wanted", "".join(sorted(chars - ko))),
+            ("WantedSansVariable.ttf", "wanted-ko", "".join(sorted(ko))),
             ("Anybody.ttf", "anybody", "AEVORIN0123456789.,+-−–%/?: "))
     for name, out, txt in jobs:
         if not (src / name).exists(): sys.exit(f"missing {src / name}; run with --no-fonts, or see README")

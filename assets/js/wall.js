@@ -18,17 +18,18 @@
   var DEPTH = 8, LIFT = 24;                       // blocks can sink 8 cells and rise 24
 
   // ---------------------------------------------------------------- shaders
-  var COMMON = `#version 300 es
+  // Each block's state is worked out once per frame (STATE, kept with transform feedback) and both drawing passes read it,
+  // instead of repeating the whole calculation for every corner of every block in the shadow pass and again in the main one.
+  var STATE = `#version 300 es
   precision highp float; precision highp int;
-  uniform ivec2 uGrid; uniform sampler2D uA, uB; uniform mat4 uVP, uLight;
+  uniform ivec2 uGrid; uniform ivec3 uPart; uniform sampler2D uA, uB; uniform mat4 uVP;
   uniform float uEdge, uTime, uRadial, uSwell, uOnly; uniform vec3 uPtr; uniform vec3 uShock[4]; uniform vec4 uHot;
+  out vec4 oBox, oTurn; flat out uvec2 oCol;
   float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float hgt(float a){return a*255./8.-${DEPTH}.;}
-  // the 24 corners of a cube, four per face
-  const vec3 N[6]=vec3[6](vec3(0,0,1),vec3(0,-1,0),vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,-1));
-  const vec3 T[6]=vec3[6](vec3(1,0,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(-1,0,0));
-  void block(out vec3 world,out vec3 nrm,out vec3 colr,out float up,out vec2 uv){
-    ivec2 ij=ivec2(gl_InstanceID%uGrid.x,gl_InstanceID/uGrid.x);
+  uint pack(vec3 c){uvec3 v=uvec3(c*255.+.5);return v.r|v.g<<8|v.b<<16;}
+  void main(){
+    ivec2 ij=uPart.xy+ivec2(gl_VertexID%uPart.z,gl_VertexID/uPart.z);
     vec2 c=vec2(ij)-.5*vec2(uGrid-1);
     vec4 A=texelFetch(uA,ij,0),B=texelFetch(uB,ij,0);
     float rnd=hash(vec2(ij));
@@ -45,34 +46,48 @@
     float fly=step(.972,hash(vec2(ij)+7.3))*pop;            // a few blocks leave the wall on the way
     float loose=smoothstep(0.,.2,t)*(1.-smoothstep(.8,1.,t)); bool turned=t>=.8;
     float top=h+pop*(3.+9.*rnd)+fly*(18.+40.*rnd);
-    int f=gl_VertexID/4, v=gl_VertexID%4;
-    vec3 n=N[f],a=T[f],b=cross(n,a);
-    vec2 s=vec2((v==1||v==2)?1.:-1.,(v>1)?1.:-1.);
-    vec3 p=(n+a*s.x+b*s.y)*.5; uv=s;
     float len=mix(top+${DEPTH}.+2., 1., loose);
     float size=mix(.98,.86,loose)*(1.+fly*.9);
-    vec3 l=vec3(p.x*size,p.y*size,p.z*len*mix(1.,size,loose));
-    float ang=turned?0.:1.5708*smoothstep(.2,.8,t); float cs=cos(ang),sn=sin(ang);     // a quarter turn brings the new face to the front
-    mat3 R=mat3(1.,0.,0., 0.,cs,sn, 0.,-sn,cs);
-    float yz=fly*loose*3.*(rnd-.5); mat3 Z=mat3(cos(yz),sin(yz),0.,-sin(yz),cos(yz),0.,0.,0.,1.);
-    if(loose>0.){ l=Z*R*l; n=Z*R*n; }
-    world=vec3(c,top-len*.5)+l;
-    nrm=n; up=h;
+    oBox=vec4(top-len*.5,size,len*mix(1.,size,loose),0.);  // centre height, width, height
+    oTurn=vec4(1.,0.,1.,0.);
+    if(loose>0.){                                          // a quarter turn brings the new face to the front
+      float ang=turned?0.:1.5708*smoothstep(.2,.8,t), yz=fly*loose*3.*(rnd-.5);
+      oTurn=vec4(cos(ang),sin(ang),cos(yz),sin(yz));
+    }
     // face 2 (+y) turns to the front during the quarter turn and carries the new colour
-    colr = turned||(f==2&&t>0.) ? B.rgb : A.rgb;
-    colr = mix(colr,uHot.rgb,uHot.a*smoothstep(1.5,7.,kick));
+    float hot=uHot.a*smoothstep(1.5,7.,kick);
+    oCol=uvec2(pack(mix(turned?B.rgb:A.rgb,uHot.rgb,hot)),pack(mix(t>0.?B.rgb:A.rgb,uHot.rgb,hot)));
+    gl_Position=vec4(0.); gl_PointSize=1.;
+  }`;
+  var COMMON = `#version 300 es
+  precision highp float; precision highp int;
+  layout(location=0) in vec4 aBox; layout(location=1) in vec4 aTurn; layout(location=2) in uvec2 aCol;
+  uniform ivec2 uGrid; uniform ivec3 uPart; uniform mat4 uVP, uLight; uniform vec4 uEye;
+  // the 24 corners of a cube, four per face
+  const vec3 N[6]=vec3[6](vec3(0,0,1),vec3(0,-1,0),vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,-1));
+  const vec3 T[6]=vec3[6](vec3(1,0,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(-1,0,0));
+  vec3 turn(vec3 v){v=vec3(v.x,aTurn.x*v.y-aTurn.y*v.z,aTurn.y*v.y+aTurn.x*v.z);return vec3(aTurn.z*v.x-aTurn.w*v.y,aTurn.w*v.x+aTurn.z*v.y,v.z);}
+  // A box never shows more than three of its faces: along each axis, take the one turned to the eye (or to the sun, for shadows).
+  vec3 place(out int f,out vec3 n){
+    vec3 c=vec3(vec2(uPart.xy+ivec2(gl_InstanceID%uPart.z,gl_InstanceID/uPart.z))-.5*vec2(uGrid-1),aBox.x), to=uEye.xyz-c*uEye.w;
+    int s=gl_VertexID/4, v=gl_VertexID%4;
+    f=s==0?0:s==1?(dot(turn(vec3(0,1,0)),to)>0.?2:1):(dot(turn(vec3(1,0,0)),to)>0.?3:4);
+    n=N[f]; vec3 a=T[f],b=cross(n,a);
+    vec3 p=(n+a*((v==1||v==2)?1.:-1.)+b*((v>1)?1.:-1.))*.5;
+    n=turn(n);
+    return c+turn(p*aBox.yyz);
   }`;
   var VS = COMMON + `
-  out vec3 vN,vC,vW; out vec4 vS; out vec2 vUV; out float vUp;
-  void main(){vec3 w,n,c;float u;vec2 uv;block(w,n,c,u,uv);vN=n;vC=c;vW=w;vUp=u;vUV=uv;vS=uLight*vec4(w+n*.12,1.);gl_Position=uVP*vec4(w,1.);}`;
+  out vec3 vN,vC,vW; out vec4 vS;
+  void main(){int f;vec3 n,w=place(f,n);vN=n;uint k=f==2?aCol.y:aCol.x;vC=vec3(k&255u,k>>8&255u,k>>16&255u)/255.;vW=w;vS=uLight*vec4(w+n*.12,1.);gl_Position=uVP*vec4(w,1.);}`;
   var FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
-  in vec3 vN,vC,vW; in vec4 vS; in vec2 vUV; in float vUp; out vec4 o;
+  in vec3 vN,vC,vW; in vec4 vS; out vec4 o;
   uniform sampler2DShadow uShadow; uniform vec3 uSun, uTint; uniform float uShadowOn;
   void main(){
     vec3 n=normalize(vN); float d=max(dot(n,uSun),0.)/uSun.z;
     float lit=1.;
-    if(uShadowOn>.5){vec3 s=vS.xyz/vS.w*.5+.5;lit=0.;float r=1./2048.;
+    if(uShadowOn>.5&&d>0.){vec3 s=vS.xyz/vS.w*.5+.5;lit=0.;float r=1./2048.;
       for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1)*1.6-.8;lit+=texture(uShadow,vec3(s.xy+k*r,s.z-.0012));}lit*=.25;}
     float l=min(d,1.15)*lit;
     vec3 shade=vC*mix(uTint,vec3(1.),.18)*.62;               // shadows keep the colour of the wall
@@ -81,29 +96,33 @@
     if(vW.z<-.5) c*=mix(1.,.45,clamp(-vW.z/8.,0.,1.));      // pits get dark
     o=vec4(c,1.);
   }`;
-  var DVS = COMMON + `void main(){vec3 w,n,c;float u;vec2 uv;block(w,n,c,u,uv);gl_Position=uLight*vec4(w,1.);}`;
+  var DVS = COMMON + `
+  void main(){int f;vec3 n;gl_Position=uLight*vec4(place(f,n),1.);}`;
   var DFS = `#version 300 es
   precision mediump float; void main(){}`;
 
-  function program(v, f) {
+  // Compiling is started here and its result is only read in begin(), so the browser can do it off the main thread.
+  function program(v, f, keep) {
     var p = gl.createProgram();
-    [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (x) {
-      var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    });
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (var i = 0; i < n; i++) { var name = gl.getActiveUniform(p, i).name; u[name.replace('[0]', '')] = gl.getUniformLocation(p, name); }
-    return { p: p, u: u };
+    [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); gl.attachShader(p, s); });
+    if (keep) gl.transformFeedbackVaryings(p, keep, gl.INTERLEAVED_ATTRIBS);
+    gl.linkProgram(p); return { p: p, u: {} };
   }
-  var main, depth;
-  try { main = program(VS, FS); depth = program(DVS, DFS); } catch (e) { console.warn(e); return; }
+  function check(q) {
+    if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(q.p) + gl.getAttachedShaders(q.p).map(function (s) { return gl.getShaderInfoLog(s); }).join(' '));
+    for (var i = 0, n = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS); i < n; i++) { var name = gl.getActiveUniform(q.p, i).name; q.u[name.replace('[0]', '')] = gl.getUniformLocation(q.p, name); }
+  }
+  var parallel = gl.getExtension('KHR_parallel_shader_compile');
+  var state = program(STATE, DFS, ['oBox', 'oTurn', 'oCol']), main = program(VS, FS), depth = program(DVS, DFS);
 
   var vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-  var idx = []; for (var f = 0; f < 5; f++) idx.push(f * 4, f * 4 + 1, f * 4 + 2, f * 4, f * 4 + 2, f * 4 + 3);  // the back face is never seen
+  var idx = []; for (var f = 0; f < 3; f++) idx.push(f * 4, f * 4 + 1, f * 4 + 2, f * 4, f * 4 + 2, f * 4 + 3);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(idx), gl.STATIC_DRAW);
+  var STRIDE = 40, blocks = gl.createBuffer(), feedback = gl.createTransformFeedback(), points = gl.createVertexArray();
+  gl.bindBuffer(gl.ARRAY_BUFFER, blocks);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, STRIDE, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, STRIDE, 16); gl.vertexAttribIPointer(2, 2, gl.UNSIGNED_INT, STRIDE, 32);
+  [0, 1, 2].forEach(function (a) { gl.enableVertexAttribArray(a); gl.vertexAttribDivisor(a, 1); });
+  gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindVertexArray(null);
   var shadowTex = gl.createTexture(), fb = gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
   [[gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
@@ -125,14 +144,14 @@
   // ---------------------------------------------------------------- arrangements
   var coarse = false, W, H, C, R, vw, vh, dpr = Math.min(devicePixelRatio || 1, 1.75), light, scenes = [];
   function Field(bg) {
-    var d = new Uint8Array(C * R * 4), enc = function (h) { return Math.max(0, Math.min(255, Math.round((h + DEPTH) * 8))); };
+    var hi = 0, d = new Uint8Array(C * R * 4), enc = function (h) { return Math.max(0, Math.min(255, Math.round((h + DEPTH) * 8))); };
     for (var i = 0; i < C * R; i++) { d[i * 4] = bg[0]; d[i * 4 + 1] = bg[1]; d[i * 4 + 2] = bg[2]; d[i * 4 + 3] = enc(0); }
     var ox = Math.floor((C - W) / 2), oy = Math.floor((R - H) / 2);
     return {
-      data: d,
+      data: d, top: function () { return hi; },
       set: function (u, v, c, h) {                 // u from the left, v from the top of the visible part
         var x = Math.round(u) + ox, y = R - 1 - (Math.round(v) + oy); if (x < 0 || y < 0 || x >= C || y >= R) return;
-        var k = (y * C + x) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = enc(h);
+        var k = (y * C + x) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = enc(h); if (h > hi) hi = h;
       },
       rect: function (u, v, w, h, c, z) { for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) this.set(Math.round(u) + a, Math.round(v) + b, c, z); }
     };
@@ -241,21 +260,31 @@
       b = [Math.min(b[0], a), Math.max(b[1], a), Math.min(b[2], c), Math.max(b[3], c)];
     }
     light = mul(ortho(b[0], b[1], b[2], b[3], 20, 420), view);
-    scenes.forEach(function (s) { gl.deleteTexture(s.tex); if (s.pre) gl.deleteTexture(s.pre.tex); }); dirty = true;
+    scenes.forEach(function (s) { if (s.tex) gl.deleteTexture(s.tex); if (s.pre) gl.deleteTexture(s.pre.tex); }); dirty = true;
     scenes = [].map.call(document.querySelectorAll('[data-wall]'), function (el) {
-      var kind = el.dataset.wall, D = el.dataset.groups ? { groups: JSON.parse(el.dataset.groups), max: +el.dataset.max } : null, s = BUILD[kind](el, D), old = scenes.filter(function (o) { return o.el === el; })[0];
-      if (D) { s.pre = up(BUILD[kind](el, D, true)); s.from = { votes: 0, kept: 100, cost: 1 }[kind]; s.k = old ? old.k : undefined; }
+      var kind = el.dataset.wall, D = el.dataset.groups ? { groups: JSON.parse(el.dataset.groups), max: +el.dataset.max } : null, s = { kind: kind, D: D }, old = scenes.filter(function (o) { return o.el === el; })[0];
+      if (D) { s.from = { votes: 0, kept: 100, cost: 1 }[kind]; s.k = old ? old.k : undefined; }
       s.box = el.querySelector('.lbs');
       s.el = el; s.labels = [].slice.call(el.querySelectorAll('.lb'));
       s.nums = s.labels.map(function (l) { var b = l.querySelector('b'); if (!b) return null; b._full = b._full || b.textContent; return { b: b, full: b._full, to: parseFloat(b._full), d: (b._full.match(/^\d+\.(\d+)/) || ['', ''])[1].length }; });
-      s.text = el.querySelector('.feat-t,.intro'); return up(s);
+      s.text = el.querySelector('.feat-t,.intro'); return s;
     });
     if (blank) gl.deleteTexture(blank.tex); blank = up(BUILD.blank());
+    gl.bindBuffer(gl.ARRAY_BUFFER, blocks); gl.bufferData(gl.ARRAY_BUFFER, C * R * STRIDE, gl.DYNAMIC_COPY); gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    later(ahead);
   }
+  // An arrangement is laid out when it first comes on screen, or before that, one at a time, while the browser is idle.
+  function build(s) {
+    if (s.tex) return;
+    var b = BUILD[s.kind](s.el, s.D); for (var k in b) s[k] = b[k];
+    up(s); if (s.D) s.pre = up(BUILD[s.kind](s.el, s.D, true));
+  }
+  function later(f) { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 1500 }); else setTimeout(f, 120); }
+  function ahead() { var s = scenes.filter(function (o) { return !o.tex; })[0]; if (s) { build(s); later(ahead); } }
   var blank;
   function up(s) {
     s.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, C, R);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RGBA, gl.UNSIGNED_BYTE, s.field.data); s.field = null;
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RGBA, gl.UNSIGNED_BYTE, s.field.data); s.hi = s.field.top(); s.field = null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     return s;
   }
@@ -271,12 +300,12 @@
   {
     addEventListener('pointermove', function (e) {
       if (calm || e.pointerType === 'touch') return;
-      ptr.nx = e.clientX / vw * 2 - 1; ptr.ny = e.clientY / vh * 2 - 1; ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.tz = 1;
+      ptr.nx = e.clientX / vw * 2 - 1; ptr.ny = e.clientY / vh * 2 - 1; ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.tz = 1; wake();
     }, { passive: true });
-    document.addEventListener('pointerleave', function () { ptr.tz = 0; });
+    document.addEventListener('pointerleave', function () { ptr.tz = 0; wake(); });
     addEventListener('click', function (e) {
       if (calm || e.target.closest('a,button,iframe,input') || !e.target.closest('[data-wall]')) return;
-      var p = onWall(e.clientX, e.clientY); shocks[si++ % 4] = [p[0], p[1], now];
+      var p = onWall(e.clientX, e.clientY); shocks[si++ % 4] = [p[0], p[1], now]; wake(4000);
     });
   }
 
@@ -286,36 +315,65 @@
   if (still) { label(); still.addEventListener('click', function () { calm = !calm; dirty = true; ptr.z = ptr.tz = 0; label(); try { localStorage.setItem('still', calm ? '1' : '0'); } catch (e) {} }); }
 
   // ---------------------------------------------------------------- frame
-  var FOV = .56, cam = {}, now = 0, start = null, last = 0, slow = 0, frames = 0, shadows = 1, drawn = false, running = true, lastY = -1;
+  var FOV = .56, cam = {}, now = 0, start = null, last = 0, slow = 0, frames = 0, level = 0, shadows = 1, drawn = false, running = true, lastY = -1;
   function mix(a, b, t) { return a + (b - a) * t; }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function camera(y, p, d) {
     var dist = H / 2 / Math.tan(FOV / 2) * d, e = [Math.sin(y) * Math.cos(p) * dist, Math.sin(p) * dist, Math.cos(y) * Math.cos(p) * dist];
     cam.eye = e; cam.view = look(e, [0, 0, 0]); cam.vp = mul(persp(FOV, vw / vh, 10, dist * 3 + 200), cam.view);
   }
-  function draw(pr) {
-    var u = pr.u;
-    gl.useProgram(pr.p);
-    gl.uniform2i(u.uGrid, C, R); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLight, false, light);
-    gl.uniform1i(u.uA, 0); gl.uniform1i(u.uB, 1);
+  // The rows and columns that can be seen, or can throw a shadow on something that is seen. hi: the highest a block can stand now.
+  var part = [0, 0, 0, 0];
+  function visible(hi) {
+    var b = [1e9, -1e9, 1e9, -1e9], t = Math.tan(FOV / 2), v = cam.view, e = cam.eye, all = e[2] <= hi + 1;
+    for (var i = 0; i < 8; i++) {
+      var x = (i & 1 ? 1 : -1) * t * vw / vh, y = (i & 2 ? 1 : -1) * t, d = [0, 1, 2].map(function (n) { return v[n * 4] * x + v[n * 4 + 1] * y - v[n * 4 + 2]; });
+      if (d[2] > -.05) { all = true; break; }
+      var k = ((i & 4 ? hi : -DEPTH - 3) - e[2]) / d[2], X = e[0] + d[0] * k, Y = e[1] + d[1] * k;
+      b = [Math.min(b[0], X), Math.max(b[1], X), Math.min(b[2], Y), Math.max(b[3], Y)];
+    }
+    if (all) { part = [0, 0, C, R]; return; }
+    var far = (hi + DEPTH + 3) / SUN[2]; b[0] += SUN[0] * far; b[3] += SUN[1] * far;
+    var x0 = Math.min(C - 1, Math.max(0, Math.floor(b[0] + C / 2) - 2)), y0 = Math.min(R - 1, Math.max(0, Math.floor(b[2] + R / 2) - 2));
+    part = [x0, y0, Math.max(1, Math.min(C, Math.ceil(b[1] + C / 2) + 2) - x0), Math.max(1, Math.min(R, Math.ceil(b[3] + R / 2) + 2) - y0)];
+  }
+  function work() {                              // one point per block: its place, size, turn and colours for this frame
+    var u = state.u;
+    gl.useProgram(state.p); gl.bindVertexArray(points);
+    gl.uniform2i(u.uGrid, C, R); gl.uniform3i(u.uPart, part[0], part[1], part[2]); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1i(u.uA, 0); gl.uniform1i(u.uB, 1);
     gl.uniform1f(u.uEdge, st.edge); gl.uniform1f(u.uRadial, st.radial); gl.uniform1f(u.uOnly, st.only); gl.uniform1f(u.uTime, now); gl.uniform4fv(u.uHot, st.hot);
     gl.uniform1f(u.uSwell, calm ? 0 : st.swell); gl.uniform3f(u.uPtr, ptr.x, ptr.y, ptr.z); gl.uniform3fv(u.uShock, [].concat.apply([], shocks));
-    if (u.uShadow) { gl.uniform1i(u.uShadow, 2); gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uTint, st.tint); gl.uniform1f(u.uShadowOn, shadows); }
-    gl.drawElementsInstanced(gl.TRIANGLES, 30, gl.UNSIGNED_BYTE, 0, C * R);
+    gl.enable(gl.RASTERIZER_DISCARD); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, blocks);
+    gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, part[2] * part[3]); gl.endTransformFeedback();
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); gl.disable(gl.RASTERIZER_DISCARD);
+    gl.bindVertexArray(vao);
   }
-  var st = {};
+  function draw(pr, eye) {
+    var u = pr.u;
+    gl.useProgram(pr.p);
+    gl.uniform2i(u.uGrid, C, R); gl.uniform3i(u.uPart, part[0], part[1], part[2]); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLight, false, light); gl.uniform4fv(u.uEye, eye);
+    if (u.uShadow) { gl.uniform1i(u.uShadow, 2); gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uTint, st.tint); gl.uniform1f(u.uShadowOn, shadows); }
+    gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_BYTE, 0, part[2] * part[3]);
+  }
+  var st = {}, busy = true;
+  var awake = 0;
+  function wake(ms) { awake = Math.max(awake, performance.now() + (ms || 1500)); }
   function frame(ms) {
     if (!running) return;
     requestAnimationFrame(frame);
     if (start === null) start = ms;
     if (calm && drawn && !dirty && lastY === scrollY) { last = ms; return; }   // nothing moves: draw nothing
+    if (lastY !== scrollY || dirty) wake();
+    busy = ms < awake || now < 104;
+    if (!busy && ms - last < 30) return;                                       // only the slow swell is left: 30 frames a second are enough
     dirty = false; lastY = scrollY;
     var dt = Math.min(.1, (ms - last) / 1000); last = ms; now = (ms - start) / 1000 + 100;
     render(dt);
   }
   function render(dt) {
     // which arrangements are on screen? at most two: the one leaving at the top and the one arriving from below
-    var on = []; scenes.forEach(function (s) { s.r = s.el.getBoundingClientRect(); if (s.r.top < vh && s.r.bottom > 0) on.push(s); });
+    var on = []; scenes.forEach(function (s) { s.r = s.el.getBoundingClientRect(); if (s.r.top < vh && s.r.bottom > 0) { build(s); on.push(s); } });
+    on.forEach(function (s) { if (s.labels.length) s.boxTop = s.box.getBoundingClientRect().top; });   // read everything before anything is written
     if (!on.length) { frames = 0; return; }
     var A = on[0], B = on[on.length - 1], i = scenes.indexOf(A), edge = -3, radial = 0, k = 0, intro = now - 100;
     if (A !== B) { k = Math.min(1, Math.max(0, 1 - B.r.top / vh)); edge = -1 + k * 2.75; if (calm) edge = B.r.top < vh / 2 ? 3 : -3; }
@@ -331,9 +389,9 @@
     });
     if (A === B && A.pre && A.k < 1) { only = 1; edge = -1 + A.k * 2.75; }
     var tex = [A === B && A.pre && A.k < 1 ? A.pre.tex : A.tex, A !== B && B.pre && B.k < 1 ? B.pre.tex : B.tex], tint = [0, 1, 2].map(function (c) { return mix(A.bg[c], B.bg[c], k) / 255; });
-    if (!calm && intro < 3.2 && i === 0 && A === B) {      // arrival: the paper turns over from the centre and the camera swings up
-      var q = Math.min(1, intro / 3), z = 1 - Math.pow(1 - q, 4);
-      radial = 1; edge = Math.max(0, (intro - .15) / 2.6); tex = [blank.tex, A.tex]; cp += (1 - z) * -.62; cy += (1 - z) * -.5; cd -= (1 - z) * .42; tint = [.45, .5, .9];
+    if (!calm && intro < 2.03 && i === 0 && A === B) {      // arrival: the paper turns over from the centre and the camera swings up
+      var q = Math.min(1, intro / 1.9), z = 1 - Math.pow(1 - q, 4);
+      radial = 1; edge = Math.max(0, (intro - .1) / 1.65); tex = [blank.tex, A.tex]; cp += (1 - z) * -.62; cy += (1 - z) * -.5; cd -= (1 - z) * .42; tint = [.45, .5, .9];
     }
     if (calm) { cy *= .5; cp *= .6; }
     var g = 1 - Math.exp(-dt * 5);
@@ -344,21 +402,25 @@
     if (ptr.cx !== undefined) { var w = onWall(ptr.cx, ptr.cy), m = 1 - Math.exp(-dt * 11); ptr.x += (w[0] - ptr.x) * m; ptr.y += (w[1] - ptr.y) * m; ptr.z += (ptr.tz - ptr.z) * g; }
     st = { hot: A.bg === INK || A.bg === BLUE && !A.at ? [1, .29, .18, 1] : [1, 1, 1, .3], edge: edge, radial: radial, only: only, swell: sw, tint: tint };
 
-    gl.bindVertexArray(vao); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[1]);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
-    if (shadows) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); draw(depth); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    var moving = radial || only || A !== B, kick = 6.5 * ptr.z;
+    shocks.forEach(function (s) { if (now - s[2] < 4) kick += 11; });
+    visible(Math.max(A.hi, B.hi, A.pre ? A.pre.hi : 0, B.pre ? B.pre.hi : 0) + 2 * sw + kick + (moving ? 75 : 1));
+    work();
+    if (shadows) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); draw(depth, SUN.concat(0)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
     gl.bindTexture(gl.TEXTURE_2D, shadowTex);
-    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(tint[0], tint[1], tint[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); draw(main);
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(tint[0], tint[1], tint[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); draw(main, cam.eye.concat(1));
 
     // labels stand on the wall: project their cell to the screen
     scenes.forEach(function (s) {
       if (!s.labels.length) return;
       var o = on.indexOf(s) < 0 ? 0 : s === B && A !== B ? Math.max(0, k * 2.6 - 1.6) : A !== B ? Math.max(0, 1 - k * 3) : 1;
-      var top = o ? s.box.getBoundingClientRect().top : 0;   // the wall is fixed but the section scrolls: take that out, so labels stay on their blocks
+      var top = o ? s.boxTop : 0;   // the wall is fixed but the section scrolls: take that out, so labels stay on their blocks
       s.labels.forEach(function (l, j) {
         var late = s.el.dataset.wall === 'cost' && !s.nums[j] ? Math.min(1, Math.max(0, s.k * 6 - 5)) : 1;   // this note would sit on the numbers while the bars are level
-        l.style.opacity = o * late; if (!o) return;
+        var op = o * late; if (l._op !== op) l.style.opacity = l._op = op; if (!o) return;
         var n = s.nums[j], p0 = s.pre.at[j], q = Math.min(1, Math.max(0, s.k * 1.5 - .25)), p = [0, 1, 2].map(function (i) { return mix(p0[i], s.at[j][i], q); });
         if (n) { var str = q === 1 ? n.full : mix(s.from, n.to, q).toFixed(n.d) + n.full.replace(/^[\d.]+/, ''); if (n.now !== str) n.b.textContent = n.now = str; }
         var x = p[0] - W / 2, y = H / 2 - p[1], z = p[2], v = cam.vp, w = v[3] * x + v[7] * y + v[11] * z + v[15];
@@ -371,10 +433,17 @@
     if (B !== A && B.text) B.text.style.opacity = '';
     if (!drawn) { drawn = true; root.classList.add('walled'); }
 
-    // a slow machine gets fewer pixels and blocks first, then no shadows
-    if (++frames > 20) slow = slow * .95 + (dt > .034 ? .05 : 0);
-    if (slow > .7 && (!coarse || shadows)) { slow = 0; frames = 0; if (!coarse) { coarse = true; layout(); } if (dpr > 1) { dpr = 1; canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); } else shadows = 0; }
+    // a slow machine gets fewer pixels first, then fewer blocks, then no shadows; the level is kept for the visit
+    if (busy && ++frames > 12) slow = slow * .9 + (dt > .034 ? .1 : 0);
+    if (slow > .7 && level < 4) { slow = 0; frames = 0; do level++; while (level === 1 && dpr <= 1.25 || level === 2 && dpr <= 1); lower(); try { sessionStorage.setItem('wall', level); } catch (e) {} }
   }
+  function lower() {
+    var few = coarse; dpr = Math.min(dpr, level > 1 ? 1 : level ? 1.25 : 9); coarse = level > 2; shadows = level > 3 ? 0 : 1;
+    if (coarse !== few) layout(); else { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
+  }
+  function begin() {
+  try { level = +sessionStorage.getItem('wall') || 0; } catch (e) {}
+  if (level) { dpr = Math.min(dpr, level > 1 ? 1 : 1.25); coarse = level > 2; shadows = level > 3 ? 0 : 1; }
   layout();
   var rs; addEventListener('resize', function () {   // phones fire this when the address bar moves: only a real change rebuilds the wall
     clearTimeout(rs); rs = setTimeout(function () { if (canvas.clientWidth !== vw || Math.abs(canvas.clientHeight - vh) > 1) layout(); }, 150);
@@ -384,4 +453,10 @@
   // for screenshots and recordings: stop the clock and draw one chosen moment
   window.__wall = { render: function (t, dt) { running = false; now = t + 100; last = 0; render(dt || .016); }, stop: function () { running = false; } };
   requestAnimationFrame(frame);
+  }
+  setTimeout(function wait() {
+    if (parallel && ![state, main, depth].every(function (q) { return gl.getProgramParameter(q.p, parallel.COMPLETION_STATUS_KHR); })) { setTimeout(wait, 8); return; }
+    try { [state, main, depth].forEach(check); } catch (e) { console.warn(e); return; }
+    begin();
+  }, 0);
 })();

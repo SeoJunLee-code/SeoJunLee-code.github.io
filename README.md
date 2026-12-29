@@ -23,6 +23,7 @@ The research index filters by verdict from the legend; the choice is in the addr
 | Short question and answer of each study | `tools/answers.py`, used by the home list, posters, study headers and pager |
 | Charts | `tools/charts.py`, one per study |
 | Block wall | `assets/js/wall.js`; letter shapes from `tools/letters.py` |
+| How the site is kept fast (projects page) | `tools/speed.py`, numbers in `site_speed` |
 | Themes and order of studies | `THEMES` in `tools/build.py` |
 | Which repositories may be linked | `tools/public_repos.json` |
 

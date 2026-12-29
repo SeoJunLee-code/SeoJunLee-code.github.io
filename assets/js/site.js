@@ -61,4 +61,34 @@
     e.viewTransition.finished.finally(function () { name(back, ''); });
   });
   if (head) name(head, 'study');
+
+  // 5. A study chart can be played again; the command can be copied.
+  var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  document.querySelectorAll('.replay').forEach(function (b) {
+    var d = b.parentNode.querySelector('.draw'); if (still) return;
+    b.hidden = false;
+    b.addEventListener('click', function () { d.classList.remove('in'); void d.getBoundingClientRect(); requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('in'); }); }); });
+  });
+  if (navigator.clipboard) document.querySelectorAll('.copy').forEach(function (b) {
+    var label = b.textContent; b.hidden = false; b.setAttribute('aria-live', 'polite');
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(b.parentNode.querySelector('code').textContent).then(function () {
+        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1800);
+      }, function () {});
+    });
+  });
+
+  // 6. Sponsor page: how many flames, and what they come to.
+  document.querySelectorAll('.sparks').forEach(function (s) {
+    var n = s.querySelector('input'), out = s.querySelector('output'), fire = s.querySelector('.sp-fire'), max = +n.max, ko = s.dataset.lang === 'ko';
+    var flame = '<svg viewBox="-50 -104 100 148"><path fill="#e8501c" d="M0-100C6-62 46-46 46-8 46 22 24 40 0 40S-46 22-46-8C-46-46-6-62 0-100Z"/><path fill="#ffb347" transform="translate(0 16) scale(.5)" d="M0-100C6-62 46-46 46-8 46 22 24 40 0 40S-46 22-46-8C-46-46-6-62 0-100Z"/></svg>';
+    function show() {
+      var v = Math.min(max, Math.max(1, Math.floor(+n.value) || 1)), won = (v * s.dataset.won).toLocaleString('en-US');
+      out.textContent = ko ? won + '원' : '₩' + won; fire.innerHTML = flame.repeat(Math.min(v, 40)); return v;
+    }
+    s.hidden = false;
+    n.addEventListener('input', show); n.addEventListener('change', function () { n.value = show(); });
+    s.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { n.value = show() + +b.dataset.d; n.value = show(); }); });
+    show();
+  });
 })();

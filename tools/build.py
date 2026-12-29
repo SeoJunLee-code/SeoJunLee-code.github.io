@@ -9,6 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from content import build as build_content, BADGES  # noqa: E402
 from charts import chart, key_figure  # noqa: E402
+from openstudies import OIDS, REPOS as OPEN_REPOS, SUP, T as OPEN_T, open_list, open_page, support_page  # noqa: E402
 
 D = json.load(open(ROOT / "data/research.json", encoding="utf-8"))
 LANGS = ("en", "ko")
@@ -19,7 +20,7 @@ THEMES = (("Using language models", "언어모델 쓰기", ("h1", "context-compa
           ("Memory, creativity, responsibility", "기억, 창의성, 책임", ("ai-forgetting-review", "ai-creativity", "ai-responsibility")),
           ("Systems and signals", "시스템과 신호", ("algorithm-innovation", "apts-x", "anc-fxapa")))
 RIDS = tuple(i for t in THEMES for i in t[2])
-PAGES = ["", "research/", "projects/", "evidence/", "about/"] + [f"research/{i}/" for i in RIDS]
+PAGES = ["", "research/", "projects/", "evidence/", "about/", "support/"] + [f"research/{i}/" for i in RIDS] + [f"open/{i}/" for i in OIDS]
 MOVED = {"contact/": "about/#contact"}  # old address -> new place; a small redirect page keeps old links working
 STATUS_ORDER = ("refuted", "mixed", "partial", "exploratory", "progress", "prototype")
 REPO = {"llm-internal-computing": "https://github.com/SeoJunLee-code/llm-internal-computing",
@@ -42,7 +43,7 @@ UI = {
                read="Read the study", all_r="All twelve studies", built="Things I built", play="Play it here", keys="Arrow keys or WASD to move, Z or Space to act.", more_p="All projects",
                oss="Fixes sent to other people's projects", more_o="All contributions", caption="Four example scenes from the Kiln repository, running in the browser",
                contact="Contact", contact_body="GitHub is the place to reach me for now.", moved="This page has moved to About.", others="Other projects", private="Repository is private",
-               r_title="Research", r_lead="Twelve studies in four themes. The colour of each poster is its verdict, and its picture is its own data.",
+               r_title="Research", r_lead="Small experiments on AI, each with a question, a result and a way to check it. What failed is here too.",
                p_lead="Games, engines and tools. Kiln is public; the others are still private.", play_title="Kiln game, playable"),
     "ko": dict(lead="AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만듭니다. 틀린 결과도 맞은 결과와 똑같이 싣습니다.",
                key={"refuted": "반증", "mixed": "혼합", "partial": "부분 재현", "exploratory": "탐색", "progress": "진행 중", "prototype": "프로토타입"},
@@ -54,7 +55,7 @@ UI = {
                read="연구 보기", all_r="연구 12건 전체 보기", built="직접 만든 것", play="여기서 플레이", keys="방향키나 WASD로 움직이고, Z나 스페이스로 동작합니다.", more_p="프로젝트 전체 보기",
                oss="다른 사람의 프로젝트에 보낸 수정", more_o="기여 전체 보기", caption="Kiln 저장소의 예제 장면 네 개이며, 브라우저에서 실행한 화면입니다",
                contact="연락", contact_body="지금은 GitHub로 연락을 받습니다.", moved="이 페이지는 소개로 옮겼습니다.", others="다른 프로젝트", private="비공개 저장소",
-               r_title="연구", r_lead="연구 12건을 네 주제로 묶었습니다. 포스터의 색은 판정이고, 그림은 그 연구의 실제 데이터입니다.",
+               r_title="연구", r_lead="AI에 관한 작은 실험입니다. 무엇을 물었고 무엇이 나왔는지, 직접 확인하는 방법까지 적었습니다. 틀린 결과도 그대로 둡니다.",
                p_lead="게임과 엔진, 도구입니다. Kiln은 공개했고 나머지는 아직 비공개입니다.", play_title="플레이할 수 있는 Kiln 게임"),
 }
 KILN_SCENES = ("orchard3d", "boulders3d", "windmill", "garden")
@@ -121,7 +122,7 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
     else:
         assets = rel(page_dir(lang, path), ROOT / "assets", trailing=False)
         lk = lambda tolang, topath: link(lang, path, tolang, topath)
-    items = [(p, l) for p, l in C["nav"] if p in ("research/", "projects/", "evidence/", "about/")]
+    items = [(p, l) for p, l in C["nav"] if p in ("research/", "projects/", "evidence/", "about/", "support/")]
     nav = "".join(f'<a href="{lk(lang, p)}"{" aria-current=\"page\"" if p == active else ""}>{l}</a>' for p, l in items)
     sw_path = "" if absolute else path
     sw = (f'<div class="lang" role="group" aria-label="{A["lang"]}">'
@@ -277,8 +278,16 @@ def build_site():
                 html_ = shell(lang, path, C, C["title"]["home"], body, home=True, desc=desc)
             elif path == "research/":
                 groups = "".join(f'<section class="theme"><h2>{t[0 if en else 1]}</h2><div class="posters">{"".join(poster(lang, path, by_id[i]) for i in t[2])}</div></section>' for t in THEMES)
-                body = f'<main id="main" tabindex="-1">{inner_head(U["r_title"], U["r_lead"])}{legend(lang, C)}{groups}</main>'
+                OT = OPEN_T[lang]
+                body = (f'<main id="main" tabindex="-1">{inner_head(U["r_title"], U["r_lead"])}{open_list(lang, lambda p: link(lang, path, lang, p))}'
+                        f'<section class="older"><h2>{OT["older"]}</h2><p class="o-lead">{OT["older_lead"]}</p></section>{legend(lang, C)}{groups}</main>')
                 html_ = shell(lang, path, C, C["title"]["research"], body, active="research/", desc=desc)
+            elif path.startswith("open/"):
+                body, r = open_page(path.split("/")[1], lang, lambda p: link(lang, path, lang, p), attr, PUBLIC, pills(lang), C["aria"]["pager"])
+                html_ = shell(lang, path, C, r["title"], body, active="research/", desc=f'{r["answer"]} {r["big"]}: {r["cap"]}.', og_type="article")
+            elif path == "support/":
+                body = support_page(lang, lambda p: link(lang, path, lang, p), GITHUB, C["projects"]["items"][0])
+                html_ = shell(lang, path, C, SUP[lang]["title"], body, active="support/", desc=SUP[lang]["lead"])
             elif path.startswith("research/"):
                 rid = path.split("/")[1]; r = by_id[rid]; DL = C["detail_labels"]; repo = REPO.get(rid)
                 rp = (f'<a href="{repo}" rel="noopener">{DL["repo"]} ↗</a>' if repo and PUBLIC.get(repo) else

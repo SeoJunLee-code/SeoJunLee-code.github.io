@@ -39,3 +39,10 @@ When new Korean syllables are added, the font test fails. Put the two sources in
 - `Anybody.ttf`: `ofl/anybody/Anybody[wdth,wght].ttf` in github.com/google/fonts
 
 Needs `pip install fonttools brotli`.
+
+## The six published studies and the sponsor page
+
+- `open/<id>/` and `support/` are written in `tools/openstudies.py`. The copy holds no digits: every number is a `{name}` filled from `data/open.json`, next to the source sentence it was read from.
+- `tests/test_open.py` checks those sentences against the source repositories when they sit next to this one (or under `OPEN_SOURCES`), and checks wording, money and colours.
+- Sponsor counts, goals and the contact link are in `data/support.json`. After checking deposits, change `people` and `as_of`, then build.
+- When a repository becomes public, set it to `true` in `tools/public_repos.json` and build; the page then links to it.

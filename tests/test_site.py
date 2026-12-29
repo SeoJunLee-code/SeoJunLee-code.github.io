@@ -24,7 +24,7 @@ class Site(unittest.TestCase):
     def test_page_sets_match(self):
         en = {str(p.relative_to(ROOT)) for p in PAGES if "ko" not in p.parts}
         ko = {str(p.relative_to(ROOT / "ko")) for p in PAGES if "ko" in p.parts}
-        self.assertEqual(en, ko); self.assertEqual(len(en), 17)
+        self.assertEqual(en, ko); self.assertEqual(len(en), 24)
 
     def _scan(self, terms):
         for p in TEXTS:
@@ -172,17 +172,17 @@ class Structure(unittest.TestCase):
                 self.assertRegex(t, rf'<meta property="{prop}" content="[^"]+">', f"{prop} on {p}")
             self.assertIn(f'<meta property="og:url" content="{u}">', t)
             self.assertRegex(t, r'<meta name="twitter:card" content="summary(_large_image)?">')
-            self.assertIn(f'<meta property="og:type" content="{"article" if p in DETAIL else "website"}">', t, p)
+            self.assertIn(f'<meta property="og:type" content="{"article" if p in DETAIL or p.parent.parent.name == "open" else "website"}">', t, p)
             d = re.search(r'<meta name="description" content="([^"]*)">', t).group(1)
             self.assertTrue(0 < len(H.unescape(d)) <= 200, f"description length on {p}")
             self.assertNotRegex(d, r"<|&lt;|&amp;amp;", f"tag or double escape in description on {p}")
             descs["ko" if p in KO_PAGES else "en"].add(d)
-        self.assertEqual(len(descs["en"]), 17); self.assertEqual(len(descs["ko"]), 17)
+        self.assertEqual(len(descs["en"]), 24); self.assertEqual(len(descs["ko"]), 24)
 
     def test_sitemap_robots(self):
         sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>([^<]+)</loc>", sm)
-        self.assertEqual(sorted(locs), sorted(page_url(p) for p in PAGES)); self.assertEqual(len(locs), 34)
+        self.assertEqual(sorted(locs), sorted(page_url(p) for p in PAGES)); self.assertEqual(len(locs), 48)
         for block in re.findall(r"<url>(.*?)</url>", sm):
             self.assertEqual(len(re.findall(r'<xhtml:link rel="alternate" hreflang="(en|ko|x-default)"', block)), 3)
         self.assertIn(f"Sitemap: {SITE}/sitemap.xml", (ROOT / "robots.txt").read_text(encoding="utf-8"))

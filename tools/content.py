@@ -54,8 +54,8 @@ def build(lang, D):
     C = {}
 
     # ------------------------------------------------------------------ shared
-    C["nav"] = ([("", "Home"), ("research/", "Research"), ("projects/", "Projects"), ("evidence/", "Evidence"), ("about/", "About"), ("contact/", "Contact")]
-                if en else [("", "홈"), ("research/", "연구"), ("projects/", "프로젝트"), ("evidence/", "근거"), ("about/", "소개"), ("contact/", "연락")])
+    C["nav"] = ([("", "Home"), ("research/", "Research"), ("projects/", "Projects"), ("evidence/", "Evidence"), ("about/", "About"), ("support/", "Sponsor"), ("contact/", "Contact")]
+                if en else [("", "홈"), ("research/", "연구"), ("projects/", "프로젝트"), ("evidence/", "근거"), ("about/", "소개"), ("support/", "후원"), ("contact/", "연락")])
     C["brand"] = dict(
         identity="Independent AI Research & Engineering",
         slogan_a="Beyond What ", slogan_b="Exists.",

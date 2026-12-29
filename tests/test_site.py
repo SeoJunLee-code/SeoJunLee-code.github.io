@@ -219,16 +219,40 @@ class Structure(unittest.TestCase):
             self.assertTrue(u.startswith("/") or u.startswith("https:") or u == "#main", u)
 
     def test_home_and_index_show_every_study(self):
-        """Twelve bands on the home page and twelve posters on the index, each with its own chart and verdict colour."""
+        """Twelve rows on the home page and twelve posters on the index, each with its question, answer and verdict colour."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        from answers import ANSWERS
         for lang, base in (("en", ROOT), ("ko", ROOT / "ko")):
             R = {r["id"]: r for r in content_build(lang)["research"]}
-            for page, cls in ((base / "index.html", "band"), (base / "research/index.html", "poster")):
+            for page, cls in ((base / "index.html", "row-s"), (base / "research/index.html", "poster")):
                 t = page.read_text(encoding="utf-8")
-                got = re.findall(rf'<a class="{cls} panel p-([a-z]+) n\d" data-id="([^"]+)" href="([^"]+)">(.*?)</a>', t, flags=re.S)
+                got = re.findall(rf'<a class="{cls}(?: panel)? p-([a-z]+) n\d" data-id="([^"]+)" href="([^"]+)">(.*?)</a>', t, flags=re.S)
                 self.assertEqual({g[1] for g in got}, set(R)); self.assertEqual(len(got), 12)
                 for verdict, rid, href, inner in got:
                     self.assertEqual(verdict, R[rid]["badge"], rid); self.assertTrue(href.endswith(f"research/{rid}/") or href == f"{rid}/", href)
-                    self.assertEqual(inner.count('<svg class="chart"'), 1, rid); self.assertIn(R[rid]["title"], inner)
+                    self.assertEqual(inner.count('<svg class="chart"'), 1 if cls == "poster" else 0, rid); self.assertIn(R[rid]["title"], inner)
+                    for s in ANSWERS[lang][rid]: self.assertIn(s, inner)
+
+    def test_answers_come_from_data(self):
+        """Every number in the short answers is in data/research.json or in the study's own checked summary."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        from answers import ANSWERS
+        nums = [abs(float(x)) for x in re.findall(r"-?\d+\.?\d*", (ROOT / "data/research.json").read_text(encoding="utf-8"))]
+        for lang, A in ANSWERS.items():
+            R = {r["id"]: r for r in content_build(lang)["research"]}
+            self.assertEqual(set(A), set(R))
+            for rid, parts in A.items():
+                for n in re.findall(r"\d+(?:,\d{3})*(?:\.\d+)?", " ".join(parts)):
+                    v = float(n.replace(",", "")); d = len(n.partition(".")[2])
+                    self.assertTrue(any(round(x, d) == v or round(x * 100, d) == v for x in nums), f"{n} in {lang} {rid}")
+
+    def test_research_filter(self):
+        """Each verdict in the legend is a filter button, and its count is the number of posters it leaves."""
+        for p in (ROOT / "research/index.html", ROOT / "ko/research/index.html"):
+            t = p.read_text(encoding="utf-8")
+            got = re.findall(r'<button type="button" data-verdict="([a-z]+)" aria-pressed="false">[^<]*<b>(\d+)</b>', t)
+            self.assertEqual(len(got), 6)
+            for k, n in got: self.assertEqual(len(re.findall(rf'class="poster panel p-{k} ', t)), int(n), k)
 
     def test_chart_values_come_from_data(self):
         sys.path.insert(0, str(ROOT / "tools"))

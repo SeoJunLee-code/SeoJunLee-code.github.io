@@ -17,6 +17,10 @@ ANSWERS = {
         "algorithm-innovation": ("Can a filter that reads one cache line beat blocked Bloom?", "Only on false positives.", "It made fewer errors at equal memory, but it was slower."),
         "apts-x": ("Can a runtime limit hold at 90% while jobs change?", "Almost, in a synthetic test.", "Adaptive held 89.8%, a fixed 2× rule 49.9%."),
         "anc-fxapa": ("Does a filter that learns faster also cancel more noise?", "Not in measured rooms.", "The broadband gain was −0.08 dB, about none."),
+        "recurrent-depth": ("Could a perfect choice of depth save 40% of the repeats?", "Yes, at best.", "The ceiling is 43.2%, but nothing that makes the choice was built."),
+        "ai-found-algorithms": ("Do algorithms found by AI win under equal conditions?", "None that we tried.", "One placement score needed 32.6% more machines than a hand-written rule."),
+        "newlang": ("Is a new programming language worth building?", "Not on this evidence.", "Safe Rust cost 2.6–3.5%, and a memory-budget language rejected 8 of 10 valid programs."),
+        "rom-weight": ("Do weights fixed in ROM halve the energy per token?", "Not against the strongest rival.", "The ratio was 1.2–1.7×, short of the 2× goal. Simulated, no chip."),
     },
     "ko": {
         "h1": ("다수결은 절반 넘게 틀릴까?", "아니요.", "네 조건 모두 틀린 비율은 13~20%였습니다."),
@@ -31,5 +35,9 @@ ANSWERS = {
         "algorithm-innovation": ("캐시 라인 하나만 읽는 필터가 blocked Bloom을 이길까?", "오탐률에서만 이겼습니다.", "같은 메모리에서 덜 틀렸지만 속도는 더 느렸습니다."),
         "apts-x": ("작업이 달라져도 실행 시간 상한을 90%로 지킬 수 있을까?", "합성 실험에서는 거의 지켰습니다.", "적응형은 89.8%, 고정 2배 규칙은 49.9%였습니다."),
         "anc-fxapa": ("더 빨리 배우는 필터가 소음도 더 잘 지울까?", "실측한 방에서는 아니요.", "광대역 소음에서 이득은 −0.08 dB로 거의 없었습니다."),
+        "recurrent-depth": ("반복 수를 완벽하게 고르면 40%를 아낄 수 있을까?", "최대로는 그렇습니다.", "상한은 43.2%지만, 실제로 고르는 장치는 만들지 않았습니다."),
+        "ai-found-algorithms": ("AI가 찾은 알고리즘은 같은 조건에서도 이길까?", "시험한 것 중에는 없습니다.", "배치 점수식 하나는 사람이 만든 규칙보다 기계가 32.6% 더 필요했습니다."),
+        "newlang": ("새 프로그래밍 언어를 만들 만할까?", "지금 근거로는 아니요.", "안전한 Rust의 비용은 2.6~3.5%였고, 메모리 예산 언어는 정상 프로그램 10개 중 8개를 거절했습니다."),
+        "rom-weight": ("가중치를 ROM에 박으면 토큰당 에너지가 절반이 될까?", "가장 강한 상대와는 아니요.", "비율은 1.2~1.7배로 목표 2배에 못 미쳤습니다. 모의실험 값이며 칩은 없습니다."),
     },
 }

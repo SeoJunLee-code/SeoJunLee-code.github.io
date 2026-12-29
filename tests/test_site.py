@@ -24,7 +24,7 @@ class Site(unittest.TestCase):
     def test_page_sets_match(self):
         en = {str(p.relative_to(ROOT)) for p in PAGES if "ko" not in p.parts}
         ko = {str(p.relative_to(ROOT / "ko")) for p in PAGES if "ko" in p.parts}
-        self.assertEqual(en, ko); self.assertEqual(len(en), 17)
+        self.assertEqual(en, ko); self.assertEqual(len(en), 21)
 
     def _scan(self, terms):
         for p in TEXTS:
@@ -177,12 +177,12 @@ class Structure(unittest.TestCase):
             self.assertTrue(0 < len(H.unescape(d)) <= 200, f"description length on {p}")
             self.assertNotRegex(d, r"<|&lt;|&amp;amp;", f"tag or double escape in description on {p}")
             descs["ko" if p in KO_PAGES else "en"].add(d)
-        self.assertEqual(len(descs["en"]), 17); self.assertEqual(len(descs["ko"]), 17)
+        self.assertEqual(len(descs["en"]), 21); self.assertEqual(len(descs["ko"]), 21)
 
     def test_sitemap_robots(self):
         sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>([^<]+)</loc>", sm)
-        self.assertEqual(sorted(locs), sorted(page_url(p) for p in PAGES)); self.assertEqual(len(locs), 34)
+        self.assertEqual(sorted(locs), sorted(page_url(p) for p in PAGES)); self.assertEqual(len(locs), 42)
         for block in re.findall(r"<url>(.*?)</url>", sm):
             self.assertEqual(len(re.findall(r'<xhtml:link rel="alternate" hreflang="(en|ko|x-default)"', block)), 3)
         self.assertIn(f"Sitemap: {SITE}/sitemap.xml", (ROOT / "robots.txt").read_text(encoding="utf-8"))
@@ -219,7 +219,7 @@ class Structure(unittest.TestCase):
             self.assertTrue(u.startswith("/") or u.startswith("https:") or u == "#main", u)
 
     def test_home_and_index_show_every_study(self):
-        """Twelve rows on the home page and twelve posters on the index, each with its question, answer and verdict colour."""
+        """Sixteen rows on the home page and sixteen posters on the index, each with its question, answer and verdict colour."""
         sys.path.insert(0, str(ROOT / "tools"))
         from answers import ANSWERS
         for lang, base in (("en", ROOT), ("ko", ROOT / "ko")):
@@ -227,7 +227,7 @@ class Structure(unittest.TestCase):
             for page, cls in ((base / "index.html", "row-s"), (base / "research/index.html", "poster")):
                 t = page.read_text(encoding="utf-8")
                 got = re.findall(rf'<a class="{cls}(?: panel)? p-([a-z]+) n\d" data-id="([^"]+)" href="([^"]+)">(.*?)</a>', t, flags=re.S)
-                self.assertEqual({g[1] for g in got}, set(R)); self.assertEqual(len(got), 12)
+                self.assertEqual({g[1] for g in got}, set(R)); self.assertEqual(len(got), 16)
                 for verdict, rid, href, inner in got:
                     self.assertEqual(verdict, R[rid]["badge"], rid); self.assertTrue(href.endswith(f"research/{rid}/") or href == f"{rid}/", href)
                     self.assertEqual(inner.count('<svg class="chart"'), 1 if cls == "poster" else 0, rid); self.assertIn(R[rid]["title"], inner)
@@ -295,7 +295,7 @@ class Structure(unittest.TestCase):
             for a, b in zip(levels, levels[1:]): self.assertLessEqual(b - a, 1, f"heading h{a} -> h{b} on {p}")
 
     def test_detail_structure(self):
-        self.assertEqual(len(DETAIL), 24)
+        self.assertEqual(len(DETAIL), 32)
         for p in DETAIL:
             t = p.read_text(encoding="utf-8")
             self.assertIn('class="result"', t, p); self.assertIn('class="pager"', t, p)

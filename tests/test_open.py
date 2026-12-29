@@ -82,7 +82,7 @@ class OpenStudies(unittest.TestCase):
             scenes = {d["id"]: d for d in (json.loads(html.unescape(x)) for x in re.findall(r'data-scene="([^"]*)"', h))}
             self.assertEqual((scenes["support"]["v"]["people"], scenes["kiln"]["v"]["people"]), (R["people"], K["people"]))
             shown = set(re.findall(r"\d{2,6}-\d{2,6}-\d{2,7}(?!\d)", t.replace(S["as_of"], "")))
-            shown |= set(re.findall(r'class="acc-n".*?</span>([^<]*)<', h))
+            shown |= set(re.findall(r'class="acc-n">([^<]*)<', h))
             full = [a for a in S["accounts"].values() if all(a.values())]
             self.assertEqual(h.count('class="acc off'), 2 - len(full)); self.assertEqual(h.count('class="acc-n"'), len(full))
             self.assertLessEqual(shown, {a["number"] for a in full}, "an account number that is not in data/support.json")

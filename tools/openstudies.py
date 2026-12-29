@@ -251,71 +251,62 @@ def won(n, lang):
     return f"{n // 10000}만 원" if n % 10000 == 0 else f"{n:,}원"
 
 SUP = {
- "ko": dict(title="연구 후원", h1="다음 실험을 함께 돌려 주세요", lead="AI로 작은 실험을 하고, 틀린 결과까지 그대로 공개합니다. 후원금은 실험하는 AI 에이전트를 돌리는 데 씁니다.",
-   go="후원 계좌 보기", go0="후원 방법 보기", read="연구 먼저 읽기", kl="Kiln 후원은 아래에 따로 있습니다", left="지금 {n}명, 앞으로 {m}명이면 투표를 시작합니다.", none="첫 칸이 비어 있습니다. {g}명이 모이면 투표를 시작합니다.", asof="{d} 기준",
-   caps=("한 칸이 후원자 한 명입니다. 월 {a}씩 {g}명이면 월 {won}이 됩니다.", "{g}명이 모이면 다음 연구 주제 하나를 투표로 정합니다.", "물음표가 다 차면 다음 연구가 시작됩니다."), cand=("후보 가", "후보 나", "후보 다"), ex="예시",
-   how_h="얼마씩 후원할까요?", opts=("월 {a}", "월 {b}", "자유 금액"), opt_n=("기본", "", "원하는 만큼"), goal_p="최소 목표는 월 {won}입니다. {a}씩 {g}명이나 {b}씩 {h}명이면 채워집니다. 상한은 없습니다.",
-   acc="연구 후원 계좌", kacc="Kiln 후원 계좌", bank="은행", num="계좌번호", holder="예금주", amt="보낼 금액", free="정한 만큼", cp="계좌번호 복사", cpd="복사했습니다", cpf="번호를 길게 눌러 복사해 주세요",
-   chk="보내기 전에 은행 앱에 뜨는 예금주가 위와 같은지 확인해 주세요.", kr="지금은 한국 계좌이체만 받습니다.", wait_h="계좌를 준비하고 있습니다", wait="등록하면 은행, 계좌번호, 예금주가 여기에 나옵니다. 아직 돈을 보내지 말아 주세요.",
-   auto_h="다달이 보내려면", auto=("은행 앱에서 자동이체를 엽니다.", "계좌와 금액, 보낼 날짜를 넣습니다.", "끝나는 달을 정하면 그달까지만 나갑니다."), auto_p="금액을 바꾸거나 그만둘 때도 은행 앱에서 하시면 됩니다.",
-   tell_h="보내셨다면 알려 주세요", tell_p="입금 내역만 봐서는 누구신지, 어디로 연락해야 하는지 알 수 없습니다. 네 가지를 보내 주세요.", tell=("입금자명", "금액과 보낸 날짜", "연락받을 곳", "명단에 실을 이름 (싣지 않아도 됩니다)"), tell_a="입금 알리기", tell_w="연락 창구를 준비하고 있습니다. 열리면 여기에 버튼이 생깁니다.", tell_g="궁금한 점은 GitHub에 남겨 주세요. 누구나 보는 곳이니 실명, 연락처, 계좌번호는 적지 말아 주세요.",
-   perks_h="후원하면 달라지는 것", perks=(("다음 실험 투표", "{g}명이 모이면 다음 연구 주제 하나를 투표로 정합니다."), ("결과 먼저 읽기", "공개하기 전에 결과를 보내 드립니다. 실패한 실험의 기록도 함께 보냅니다."), ("원하는 사람만 명단", "이름이나 별명을 싣습니다. 원하지 않으면 싣지 않습니다.")),
-   use_h="돈을 쓰는 곳", use=("연구 후원금은 AI 에이전트를 돌리는 데 씁니다. 에이전트가 코드를 쓰고, 실험을 돌리고, 나온 결과를 다시 확인합니다.", "Kiln 후원금과는 섞지 않습니다."), gift="후원에는 상품이나 수익이 따르지 않습니다. 후원하지 않아도 공개한 연구와 코드는 모두 볼 수 있습니다.",
-   rest_h="1월 16일부터 저는 쉽니다. 에이전트는 계속 돌아갑니다.", rest_p="2027년 1월 16일부터 제가 쉬는 동안, 연구 후원금은 에이전트를 계속 돌리는 데 씁니다.",
-   on_h="계속하는 일", on=("하던 실험과 다시 재기", "실패까지 포함한 결과 기록"), off_h="멈추는 일", off=("새 연구 방향 정하기", "결과 공개와 먼저 보내기, 후원자 투표", "X 새 글 (예약해 둔 글은 올라갑니다)"), off_p="답장과 입금 확인도 늦어집니다. 투표와 먼저 읽기는 제가 돌아온 뒤에 이어집니다.",
-   k_h="Kiln에 불꽃을 보태 주세요", k_sub="Kiln은 AI가 첫 사용자인 게임 엔진입니다.", k_p="AI가 글로 게임을 쓰면 바로 돌려 보고 틀린 곳을 알려 줍니다.",
-   k_goal="구멍 하나가 후원자 한 명입니다. 목표는 {g}명, 불꽃 {f}개({w})입니다. {lit}", k_lit=("아직 불이 켜진 구멍은 없습니다.", "지금 {n}개에 불이 켜져 있습니다."), k_pick="불꽃 하나에 {s}", k_out="불꽃 {n}개, {w}", less="불꽃 하나 빼기", more="불꽃 하나 더하기", k_sep="연구 후원과는 계좌도 목표도 다릅니다. 후원하지 않아도 Kiln은 누구나 무료로 씁니다.", k_art="벽돌 구멍 {g}개 가운데 {n}개에 불이 켜진 가마. 아궁이에서 블록 불꽃이 탑니다.",
-   k_rec="다시 돌려 확인한 것만 적습니다", k_items=(("{scenes}개", "예제 장면이 Linux, macOS, Windows에서 똑같은 결과로 끝납니다."), ("{states}가지", "이만큼의 상태를 뒤져 엔진이 게임의 첫 단계를 스스로 깼습니다."), ("약 {phys}배", "2D 물리가 예전 Kiln보다 빨라졌습니다. {core}코어 VM 한 대에서 쟀고 장면마다 다릅니다.")),
-   k_prior="물리 계산은 Box2D와 Jolt 같은 기존 엔진이 합니다. 그 엔진을 병렬로 돌리면서 결과가 매번 같게 만든 것이 Kiln이 한 일입니다.", k_demo="브라우저에서 해 보기", gh="GitHub"),
- "en": dict(title="Sponsor", h1="Help run the next experiment", lead="I run small experiments on AI and publish everything, wrong results included. Sponsor money runs the AI agents that do them.",
-   go="See the account", go0="How sponsoring works", read="Read a study first", kl="Kiln has its own section below", left="{n} now. {m} more and the vote opens.", none="The first place is open. The vote starts at {g} people.", asof="As of {d}",
-   caps=("One block is one sponsor. {g} people at {a} a month make {won}.", "At {g} people, sponsors vote on one next topic.", "When the question mark is full, the next study begins."), cand=("Topic A", "Topic B", "Topic C"), ex="Example",
-   how_h="How much a month?", opts=("{a} a month", "{b} a month", "Any amount"), opt_n=("basic", "", "you choose"), goal_p="The minimum goal is {won} a month: {g} people at {a}, or {h} at {b}. There is no upper limit.",
-   acc="Research account", kacc="Kiln account", bank="Bank", num="Account number", holder="Account holder", amt="Amount", free="as you like", cp="Copy the number", cpd="Copied", cpf="Press and hold the number to copy it",
-   chk="Before sending, check that your bank app shows the same holder.", kr="Korean bank transfer only for now.", wait_h="The account is being set up", wait="The bank, number and holder will appear here. Please do not send money yet.",
-   auto_h="To give every month", auto=("Open standing transfers in your bank app.", "Enter the account, the amount and the day.", "Set a last month if you want it to stop by itself."), auto_p="Change or stop it in your bank app at any time.",
-   tell_h="Sent it? Let me know", tell_p="A deposit alone does not tell me who you are or how to reach you. Please send four things.", tell=("Name on the transfer", "Amount and date", "Where to reach you", "Name for the sponsor list (optional)"), tell_a="Tell me about a transfer", tell_w="The contact window is being set up. A button will appear here when it opens.", tell_g="For questions, use GitHub. Anyone can read it, so leave out your real name, contact details and account number.",
-   perks_h="What sponsoring changes", perks=(("Vote on the next experiment", "At {g} people, sponsors choose one next topic."), ("Read results first", "I send results before they are published, failed experiments included."), ("A name on the list, if you want", "A real name or a nickname. Nothing is listed unless you ask.")),
-   use_h="Where the money goes", use=("Research money runs the AI agents. They write the code, run the experiments and check the results again.", "It is never mixed with Kiln money."), gift="Sponsoring buys no product and no return. Published research and code are open to everyone either way.",
-   rest_h="From January 16 I rest. The agents keep going.", rest_p="While I rest from January 16, 2027, research money keeps the agents running.",
-   on_h="Goes on", on=("Current experiments and measuring them again", "Notes on every result, failures included"), off_h="Stops", off=("Setting new directions", "Publishing, early results and sponsor votes", "New posts on X (scheduled ones still go out)"), off_p="Replies and deposit checks will be slower. Votes and early results resume when I am back.",
-   k_h="Add a flame to Kiln", k_sub="Kiln is a game engine whose first user is an AI.", k_p="An AI writes a game as text. Kiln runs it at once and says what is wrong.",
-   k_goal="One hole is one sponsor. The goal is {g} people and {f} flames ({w}). {lit}", k_lit=("No hole is lit yet.", "{n} lit so far."), k_pick="{s} a flame", k_out="{n} × flame, {w}", less="One flame fewer", more="One flame more", k_sep="It has its own account and goal, apart from the research. Kiln stays free for everyone either way.", k_art="A kiln with {n} of {g} holes lit and block flames burning in its mouth.",
-   k_rec="Only what was run again and confirmed", k_items=(("{scenes}", "example scenes end in exactly the same result on Linux, macOS and Windows."), ("{states}", "states searched before the engine beat the first level of a game by itself."), ("About {phys}×", "faster 2D physics than the old Kiln, on one {core}-core VM. It depends on the scene.")),
-   k_prior="The physics is done by existing engines such as Box2D and Jolt. What Kiln adds is running them in parallel with the same result every time.", k_demo="Try it in the browser", gh="GitHub"),
+ "ko": dict(title="연구 후원", h1="다음 실험을 응원해 주세요", lead="혼자 AI 실험을 하고, 틀린 결과까지 모두 공개합니다. 후원금은 실험하는 AI 에이전트를 돌리는 데 씁니다.",
+   ease="가입할 것도, 따로 알려 주실 것도 없습니다. 한 번만 보내셔도 됩니다.",
+   how_h="금액", opts=("월 {a}", "월 {b}", "자유 금액"), free="원하는 만큼", acc="연구 후원 계좌", kacc="Kiln 후원 계좌", num="계좌번호", amt="보낼 금액", cp="계좌번호 복사", cpd="복사했습니다", cpf="번호를 길게 눌러 복사해 주세요",
+   auto="매달 보내려면 은행 앱에서 자동이체를 걸어 주세요. 언제든 끊을 수 있습니다.", kr="지금은 한국 계좌로만 받습니다.", wait_h="계좌를 준비하고 있습니다", wait="열리면 여기에 바로 나옵니다.",
+   vote_h="{g}명이 모이면 다음 연구를 함께 고릅니다", art="빈칸 {g}개로 된 물음표. 후원자 한 명이 한 칸을 채웁니다. 지금 {n}칸이 찼습니다.",
+   caps=("한 명이 한 칸을 채웁니다.", "{g}칸이 차면 다음 주제를 투표로 정합니다.", "고른 연구를 시작합니다."), cand=("후보 가", "후보 나", "후보 다"), ex="예시",
+   goal_p="월 {a}씩 {g}명이면 월 {won}입니다. 여기까지가 최소 목표이고 상한은 없습니다.", now="{d} 기준 {n}명",
+   opt_p="후원자는 투표에 참여하고 결과를 먼저 읽을 수 있습니다. 원하면 명단에 이름도 싣습니다. 관심 있는 분만 연락처를 남겨 주세요.", opt_a="연락처 남기기", opt_w="연락 창구는 곧 엽니다.",
+   use_h="돈은 이렇게 씁니다", use="AI 에이전트가 코드를 쓰고, 실험을 돌리고, 결과를 다시 확인하는 데 듭니다. Kiln 후원금과는 섞지 않습니다.", gift="공개한 연구와 코드는 후원하지 않아도 모두 볼 수 있습니다.",
+   rest_h="1월 16일부터 저는 쉽니다", rest_p="쉬는 동안에도 후원금으로 에이전트를 계속 돌립니다.", on_h="계속", on="하던 실험, 다시 재기, 결과 기록", off_h="멈춤", off="새 주제 정하기, 결과 공개, 투표, 답장",
+   k_h="Kiln에 불꽃을 보태 주세요", k_sub="AI가 첫 사용자인 게임 엔진입니다. AI가 글로 게임을 쓰면 바로 돌려 보고 틀린 곳을 알려 줍니다.",
+   k_goal="목표는 {g}명, 불꽃 {f}개({w})입니다. 연구 후원과는 따로 모읍니다.", k_pick="불꽃 하나에 {s}", k_out="불꽃 {n}개, {w}", less="불꽃 하나 빼기", more="불꽃 하나 더하기", k_art="벽돌 구멍 {g}개 가운데 {n}개에 불이 켜진 가마. 아궁이에서 블록 불꽃이 탑니다.",
+   k_rec="다시 돌려 확인한 것", k_items=(("{scenes}개", "예제 장면이 Linux, macOS, Windows에서 똑같이 끝납니다."), ("{states}가지", "이만큼 해 보고 게임 첫 단계를 스스로 깼습니다."), ("약 {phys}배", "예전 Kiln보다 2D 물리가 빠릅니다. {core}코어 VM 한 대에서 쟀고 장면마다 다릅니다.")),
+   k_prior="물리 계산은 Box2D와 Jolt가 합니다. Kiln은 이 엔진을 병렬로 돌려도 결과가 매번 같게 합니다.", k_demo="브라우저에서 해 보기", gh="GitHub"),
+ "en": dict(title="Sponsor", h1="Back the next experiment", lead="I run AI experiments on my own and publish all of it, wrong results included. Your money keeps the AI agents running.",
+   ease="No sign-up, nothing to fill in. Once is fine.",
+   how_h="Amount", opts=("{a} a month", "{b} a month", "Any amount"), free="up to you", acc="Research account", kacc="Kiln account", num="Account number", amt="Amount", cp="Copy the number", cpd="Copied", cpf="Press and hold the number to copy it",
+   auto="To give monthly, set a standing transfer in your bank app. Stop whenever you like.", kr="Korean bank transfer only for now.", wait_h="The account opens soon", wait="It will appear right here.",
+   vote_h="At {g} people, we pick the next study together", art="A question mark made of {g} empty places. One sponsor fills one. {n} filled so far.",
+   caps=("One person fills one block.", "At {g} blocks, sponsors vote on the next topic.", "The chosen study begins."), cand=("Topic A", "Topic B", "Topic C"), ex="Example",
+   goal_p="{g} people at {a} a month make {won}. That is the minimum goal; there is no upper limit.", now="{n} as of {d}",
+   opt_p="Sponsors can vote and read results first, and be listed by name if they like. Leave a contact only if you want any of that.", opt_a="Leave a contact", opt_w="The contact form opens soon.",
+   use_h="Where the money goes", use="It pays for AI agents that write the code, run the experiments and check the results again. It is never mixed with Kiln money.", gift="Published research and code stay open to everyone, sponsor or not.",
+   rest_h="From January 16 I take a break", rest_p="Sponsor money keeps the agents running while I am away.", on_h="Continues", on="current experiments, re-measuring, notes on results", off_h="Pauses", off="new topics, publishing, votes, replies",
+   k_h="Add a flame to Kiln", k_sub="A game engine whose first user is an AI. The AI writes a game as text; Kiln runs it at once and says what is wrong.",
+   k_goal="The goal is {g} people and {f} flames ({w}), kept apart from the research money.", k_pick="{s} a flame", k_out="{n} × flame, {w}", less="One flame fewer", more="One flame more", k_art="A kiln with {n} of {g} holes lit and block flames burning in its mouth.",
+   k_rec="Run again and confirmed", k_items=(("{scenes}", "example scenes end the same on Linux, macOS and Windows."), ("{states}", "states searched to beat the first level of a game by itself."), ("About {phys}×", "faster 2D physics than the old Kiln, on one {core}-core VM. It depends on the scene.")),
+   k_prior="Box2D and Jolt do the physics. Kiln runs them in parallel and still gets the same result every time.", k_demo="Try it in the browser", gh="GitHub"),
 }
 
-def account(c, a, title, amount, cls=""):
-    """Account card: complete or clearly not there yet. Never half an account."""
+def account(c, a, title, amount, cls="", h="h2"):
+    """Account: complete or clearly not there yet. Never half an account."""
     if not all(a.get(k) for k in ("bank", "number", "holder")):
-        return f'<div class="acc off {cls}"><h3>{title}</h3><p class="acc-w">{c["wait_h"]}</p><p>{c["wait"]} {c["kr"]}</p></div>'
+        return f'<div class="acc off {cls}"><{h}>{title}</{h}><p class="acc-w">{c["wait_h"]}</p><p>{c["wait"]}</p></div>'
     e = html.escape
-    return (f'<div class="acc {cls}"><h3>{title}</h3><p class="acc-n" id="{cls or "r"}-num"><span class="vh">{c["num"]} </span>{e(a["number"])}</p><dl><dt>{c["bank"]}</dt><dd lang="ko">{e(a["bank"])}</dd><dt>{c["holder"]}</dt><dd lang="ko">{e(a["holder"])}</dd><dt>{c["amt"]}</dt><dd data-amt aria-live="polite">{amount}</dd></dl>'
-            f'<button type="button" class="btn cp" data-num="{re.sub(r"[^0-9]", "", a["number"])}" data-done="{c["cpd"]}" data-fail="{c["cpf"]}" hidden>{c["cp"]}</button><p class="fine">{c["chk"]} {c["kr"]}</p></div>')
+    return (f'<div class="acc {cls}"><{h}>{title}</{h}><dl><dt class="vh">{c["num"]}</dt><dd class="acc-n">{e(a["number"])}</dd><dd class="acc-b" lang="ko">{e(a["bank"])} · {e(a["holder"])}</dd></dl>'
+            f'<button type="button" class="btn cp" data-num="{re.sub(r"[^0-9]", "", a["number"])}" data-done="{c["cpd"]}" data-fail="{c["cpf"]}" hidden>{c["cp"]}</button><p class="acc-a">{c["amt"]} <b data-amt aria-live="polite">{amount}</b></p></div>')
 
 def support_page(lang, href, github, kiln, attr, assets):
+    """One thing to do: copy the account. Everything else on the page is for reading, and optional."""
     c, R, K, A = SUP[lang], S["research"], S["kiln"], S["accounts"]; N = shown("kiln")
     a, b = R["tiers_won"]; g, n = R["goal_people"], R["people"]
     assert a * g == R["goal_won"], "goal and basic amount disagree"
-    v = dict(n=n, m=max(0, g - n), g=g, h=R["goal_won"] // b, a=won(a, lang), b=won(b, lang), won=won(R["goal_won"], lang), d=S["as_of"])
+    v = dict(n=n, g=g, a=won(a, lang), b=won(b, lang), won=won(R["goal_won"], lang), d=S["as_of"])
     f = lambda s, d=v: s.format_map(d)
     kv = dict(n=K["people"], g=K["goal_people"], f=f'{K["goal_sparks"]:,}', s=won(K["spark_won"], lang), w=won(K["goal_sparks"] * K["spark_won"], lang))
-    kv["lit"] = c["k_lit"][K["people"] > 0].format_map(kv)
-    open_ = all(A["research"].values())
-    count = f(c["left"] if n else c["none"])
-    fig, ctl, beats = stage(dict(id="support", labels=dict(example=c["ex"], cand=c["cand"]), v=dict(people=min(n, g))), "blue", lang, count, f"{assets}/img/open/support-{lang}.webp", attr, [f(x) for x in c["caps"]])
+    fig, ctl, beats = stage(dict(id="support", labels=dict(example=c["ex"], cand=c["cand"]), v=dict(people=min(n, g))), "red", lang, f(c["art"]), f"{assets}/img/open/support-{lang}.webp", attr, [f(x) for x in c["caps"]])
     url = S["contact"]["url"]
-    tell = f'<a class="btn" href="{url}" rel="noopener">{c["tell_a"]}</a>' if url else f'<p class="wait">{c["tell_w"]}</p>'
-    opts = "".join(f'<label><input type="radio" name="amt" value="{x}"{" checked" if i == 0 else ""}><span>{f(o)}</span>{f"<small>{m}</small>" if m else ""}</label>' for i, (o, m, x) in enumerate(zip(c["opts"], c["opt_n"], (won(a, lang), won(b, lang), c["free"]))))
+    leave = f'<a href="{url}" rel="noopener">{c["opt_a"]}</a>' if url else c["opt_w"]
+    opts = "".join(f'<label><input type="radio" name="amt" value="{x}"{" checked" if i == 0 else ""}><span>{f(o)}</span></label>' for i, (o, x) in enumerate(zip(c["opts"], (won(a, lang), won(b, lang), c["free"]))))
     kd = dict(id="kiln", v=dict(people=min(K["people"], K["goal_people"])))
-    return (f'<main id="main" tabindex="-1" class="sup"><header class="oh sh g-blue" data-stagehost><div class="oh-t"><h1>{c["h1"]}</h1><p class="result">{c["lead"]}</p><p class="sh-b"><a class="btn" href="#how">{c["go"] if open_ else c["go0"]}</a><a class="go" href="{href("research/")}#open">{c["read"]}</a></p>'
-            f'<p class="sh-c"><b>{count}</b> <span class="nw">{f(c["asof"])}</span></p><p><a class="go" href="#kiln">{c["kl"]} ↓</a></p></div><div class="oh-f">{fig}{ctl}</div>{beats}</header>'
-            f'<section class="pay" id="how"><fieldset><legend><h2>{c["how_h"]}</h2></legend><div class="opts">{opts}</div><p>{f(c["goal_p"])}</p></fieldset>{account(c, A["research"], c["acc"], won(a, lang))}</section>'
-            f'<section class="after"><div><h2>{c["auto_h"]}</h2><ol>{items(c["auto"])}</ol><p>{c["auto_p"]}</p></div><div><h2>{c["tell_h"]}</h2><p>{c["tell_p"]}</p><ol>{items(c["tell"])}</ol>{tell}<p class="fine">{c["tell_g"]} <a href="{github}" rel="noopener">GitHub ↗</a></p></div></section>'
-            f'<section class="get"><h2>{c["perks_h"]}</h2><ol>' + "".join(f"<li><h3>{h}</h3><p>{f(p)}</p></li>" for h, p in c["perks"]) + f'</ol></section>'
-            f'<section class="use"><h2>{c["use_h"]}</h2><p class="say">{c["use"][0]}</p><p>{c["use"][1]} {c["gift"]}</p></section>'
-            f'<section class="rest"><h2>{c["rest_h"]}</h2><p>{c["rest_p"]}</p><div><h3>{c["on_h"]}</h3><ul>{items(c["on"])}</ul></div><div><h3>{c["off_h"]}</h3><ul>{items(c["off"])}</ul></div><p>{c["off_p"]}</p></section>'
+    return (f'<main id="main" tabindex="-1" class="sup"><header class="sh"><div><h1>{c["h1"]}</h1><p class="say">{c["lead"]}</p><p>{c["ease"]}</p></div>'
+            f'<section class="pay" id="how"><fieldset class="opts"><legend class="vh">{c["how_h"]}</legend>{opts}</fieldset>{account(c, A["research"], c["acc"], won(a, lang))}<p class="fine">{c["auto"]} {c["kr"]}</p></section></header>'
+            f'<section class="oh vote g-red" data-stagehost><div class="oh-t"><h2>{f(c["vote_h"])}</h2><p>{f(c["goal_p"])}{" " + f(c["now"]) if n else ""}</p><p>{c["opt_p"]} {leave}</p></div><div class="oh-f">{fig}{ctl}</div>{beats}</section>'
+            f'<section class="use"><div><h2>{c["use_h"]}</h2><p>{c["use"]}</p><p>{c["gift"]}</p></div><div><h2>{c["rest_h"]}</h2><p>{c["rest_p"]}</p><dl><dt>{c["on_h"]}</dt><dd>{c["on"]}</dd><dt>{c["off_h"]}</dt><dd>{c["off"]}</dd></dl></div></section>'
             f'<section class="kn" id="kiln" data-stagehost><div class="mo" role="img" aria-label="{attr(f(c["k_art"], kv))}" data-ground="night" data-scene="{html.escape(json.dumps(kd), quote=True)}"><noscript><img src="{assets}/img/open/kiln.webp" alt="" width="600" height="560"></noscript></div>'
-            f'<div class="kn-t"><h2>{c["k_h"]}</h2><p class="say">{c["k_sub"]}</p><p>{c["k_p"]}</p><div class="sparks" data-won="{K["spark_won"]}" data-out="{attr(c["k_out"])}" data-lang="{lang}"><p>{f(c["k_pick"], kv)}</p><div class="sp-row" hidden><button type="button" data-d="-1" aria-label="{c["less"]}">−</button><output aria-live="polite">{c["k_out"].format(n=1, w=won(K["spark_won"], lang))}</output><button type="button" data-d="1" aria-label="{c["more"]}">+</button></div></div>'
-            f'{account(c, A["kiln"], c["kacc"], won(K["spark_won"], lang), "k")}<p>{f(c["k_goal"], kv)}</p><p>{c["k_sep"]}</p></div>'
+            f'<div class="kn-t"><h2>{c["k_h"]}</h2><p class="say">{c["k_sub"]}</p><div class="sparks" data-won="{K["spark_won"]}" data-out="{attr(c["k_out"])}" data-lang="{lang}"><p>{f(c["k_pick"], kv)}</p><div class="sp-row" hidden><button type="button" data-d="-1" aria-label="{c["less"]}">−</button><output aria-live="polite">{c["k_out"].format(n=1, w=won(K["spark_won"], lang))}</output><button type="button" data-d="1" aria-label="{c["more"]}">+</button></div></div>'
+            f'{account(c, A["kiln"], c["kacc"], won(K["spark_won"], lang), "k", "h3")}<p>{f(c["k_goal"], kv)}</p></div>'
             f'<div class="kn-p"><h3>{c["k_rec"]}</h3><ul>' + "".join(f"<li><b>{bignum(f(h, N))}</b><p>{f(p, N)}</p></li>" for h, p in c["k_items"]) + f'</ul><p>{c["k_prior"]}</p><p class="links"><a class="go" href="{kiln["demo"]}" rel="noopener">{c["k_demo"]} ↗</a><a class="go" href="{kiln["repo"]}" rel="noopener">{c["gh"]} ↗</a></p></div></section></main>')

@@ -15,7 +15,8 @@ NAMES = r"Qwen2\.5|MATH-500|GSM8K|OLMo-2|2022|2024|Box2D|2D|95%|numpy==[\d.]+|py
 
 def main_text(p):
     m = re.search(r"<main.*?</main>", p.read_text(encoding="utf-8"), re.S).group(0)
-    m = re.sub(r'<nav class="pager".*?</nav>', " ", m, flags=re.S)
+    m = re.sub(r'<nav class="onext.*?</nav>|<section class="cta.*?</section>', " ", m, flags=re.S)
+    m = re.sub(r'<div class="acc (?!off).*?</dl>', " ", m, flags=re.S)  # the holder of a bank account is the owner's choice to show
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m)))
 def tokens(s): return set(re.findall(r"\d+(?:,\d{3})*(?:\.\d+)?", s))
 def norm(s): return re.sub(r"\s+", " ", s.replace("**", ""))
@@ -25,7 +26,7 @@ class OpenStudies(unittest.TestCase):
     def test_every_number_has_a_source(self):
         for (l, i), p in PAGES.items():
             allowed = tokens(" ".join(v["show"] for v in O["studies"][i]["numbers"].values()))
-            if i == "new-language": allowed |= {"1"}           # the expert's own time, the unit of that chart
+            if i == "h1": allowed |= {"1"}                     # one block is 1%
             if i == "ai-found-algorithms": allowed |= {"200"}  # machines per square in the drawing
             got = tokens(re.sub(NAMES, " ", re.sub(ARXIV, " ", main_text(p))))
             self.assertEqual(got - allowed, set(), (l, i))
@@ -59,9 +60,9 @@ class OpenStudies(unittest.TestCase):
         heads = {"en": ["Asked", "Did", "Found", "Earlier work", "Reproduce"], "ko": ["물은 것", "한 일", "나온 것", "겹치는 앞선 연구", "재현 방법"]}
         for (l, i), p in PAGES.items():
             t = p.read_text(encoding="utf-8")
-            five = re.search(r'<div class="five">.*?<section class="cta">', t, re.S).group(0)
+            five = re.search(r'<div class="five">.*?<section class="cta', t, re.S).group(0)
             self.assertEqual(re.findall(r"<h2>(.*?)</h2>", five), heads[l], p)
-            self.assertIn('class="chart"', t); self.assertIn("<pre><code>", t); self.assertIn("support/", t)
+            self.assertIn(f'&quot;id&quot;: &quot;{i}&quot;', t); self.assertEqual(len(re.findall(r'<ol class="beats"', t)), 1); self.assertIn("<pre><code>", t); self.assertIn("support/", t)
 
     def test_forbidden_claims(self):
         bad = r"세계 최초|미해결|0\.66|3\.4\s?%|8\.9|world'?s first|first in the world|first ever|unsolved|open problem|이서준|서준"
@@ -78,14 +79,33 @@ class OpenStudies(unittest.TestCase):
         for x in ("월 30만 원", "월 1만 원", "월 3만 원", "상한은 없습니다", "한국 계좌", "1월 16일", "AI가 첫 사용자인 게임 엔진"): self.assertIn(x, t)
         for p in SUPPORT.values():
             h, t = p.read_text(encoding="utf-8"), main_text(p)
-            self.assertIsNone(re.search(r"\d{2,6}-\d{2,6}-\d{2,7}(?!\d)", t.replace(S["as_of"], "")), "looks like an account number")
-            self.assertEqual(len(re.findall(r'class="hole lit"', h)), K["people"]); self.assertEqual(len(re.findall(r'class="hole( lit)?"', h)), K["goal_people"])
-            self.assertEqual(len(re.findall(r'<i class="on"', h)), R["people"])
+            scenes = {d["id"]: d for d in (json.loads(html.unescape(x)) for x in re.findall(r'data-scene="([^"]*)"', h))}
+            self.assertEqual((scenes["support"]["v"]["people"], scenes["kiln"]["v"]["people"]), (R["people"], K["people"]))
+            shown = set(re.findall(r"\d{2,6}-\d{2,6}-\d{2,7}(?!\d)", t.replace(S["as_of"], "")))
+            shown |= set(re.findall(r'class="acc-n".*?</span>([^<]*)<', h))
+            full = [a for a in S["accounts"].values() if all(a.values())]
+            self.assertEqual(h.count('class="acc off'), 2 - len(full)); self.assertEqual(h.count('class="acc-n"'), len(full))
+            self.assertLessEqual(shown, {a["number"] for a in full}, "an account number that is not in data/support.json")
+
+    def test_scenes(self):
+        """No result and no copy in the script; every number in a scene's data has a source; every still exists."""
+        js = (ROOT / "assets/js/motion.js").read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"[가-힣]", js)); self.assertIsNone(re.search(r"\.t\('[^']*\d", js))
+        for (l, i), p in PAGES.items():
+            d = json.loads(html.unescape(re.search(r'data-scene="([^"]*)"', p.read_text(encoding="utf-8")).group(1)))
+            n = O["studies"][i]["numbers"]
+            self.assertEqual(d["s"], {k: v["show"] for k, v in n.items()})
+            for k, v in d["v"].items():
+                if k in n and "v" in n[k]: self.assertEqual(v, n[k]["v"])
+            allowed = tokens(" ".join(v["show"] for v in n.values()))
+            self.assertLessEqual(tokens(re.sub(NAMES, " ", " ".join(str(x) for x in d["labels"].values()))), allowed)
+            for f in (f"{i}-{l}.webp", f"{i}.webp"): self.assertTrue((ROOT / "assets/img/open" / f).exists(), f)
+        self.assertEqual(sum(x == "X" for r in re.search(r"var Q = \[(.*?)\]", js).group(1) for x in r), S["research"]["goal_people"])
 
     def test_no_purple(self):
         css = (ROOT / "assets/css/site.css").read_text(encoding="utf-8")
         new = css[css.index("/* the six published studies"):css.index("/* long text */")]
-        svg = SUPPORT["ko"].read_text(encoding="utf-8")
+        svg = (ROOT / "assets/js/motion.js").read_text(encoding="utf-8")
         for h in set(re.findall(r"#[0-9a-f]{6}", new + svg)):
             r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)); hue, _, s = colorsys.rgb_to_hls(r, g, b)
             self.assertFalse(s > .3 and 245 / 360 < hue < 330 / 360, h)

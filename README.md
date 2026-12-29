@@ -43,6 +43,7 @@ Needs `pip install fonttools brotli`.
 ## The six published studies and the sponsor page
 
 - `open/<id>/` and `support/` are written in `tools/openstudies.py`. The copy holds no digits: every number is a `{name}` filled from `data/open.json`, next to the source sentence it was read from.
-- `tests/test_open.py` checks those sentences against the source repositories when they sit next to this one (or under `OPEN_SOURCES`), and checks wording, money and colours.
-- Sponsor counts, goals and the contact link are in `data/support.json`. After checking deposits, change `people` and `as_of`, then build.
+- The moving pictures are in `assets/js/motion.js`: one scene per study, drawn with the blocks of the home wall. Each scene is a function of time, and its last frame is the still for reduced motion. After changing a scene or a number, run `node tools/stills.js` to renew the pictures in `assets/img/open/`.
+- Bank accounts, sponsor counts, goals and the contact link are in `data/support.json`. An account appears only when bank, number and holder are all filled in. After checking deposits, change `people` and `as_of`, then build **with the fonts** (new names may need new characters).
+- `tests/test_open.py` checks the source sentences against the source repositories when they sit next to this one (or under `OPEN_SOURCES`), and checks wording, money, scenes and colours.
 - When a repository becomes public, set it to `true` in `tools/public_repos.json` and build; the page then links to it.

@@ -146,10 +146,10 @@ def shell(lang, path, C, title, body, home=False, active="", desc="", og_type="w
 <header class="nav"><a class="logo" href="{lk(lang, "")}" aria-label="AEVORIN">{MARK}<span>AEVORIN</span></a>
 <nav class="menu" aria-label="{A["main"]}">{nav}</nav>{sw}</header>
 {body}
-<footer class="foot"{' data-wall="slogan"' if home else ""}><p class="slogan"{en_attr}>{B["slogan_a"]}<em>{B["slogan_b"]}</em></p>
+<footer class="foot{" slim" if "data-stagehost" in body or active == "research/" and path == "research/" else ""}"{' data-wall="slogan"' if home else ""}><p class="slogan"{en_attr}>{B["slogan_a"]}<em>{B["slogan_b"]}</em></p>
 <div class="foot-in"><p{en_attr}>{B["support"]}</p><div class="foot-links">{nav}<a href="{GITHUB}" rel="noopener">GitHub ↗</a></div></div>
 </footer>
-<script src="{assets}/js/site.js" defer></script>{f'<script src="{assets}/js/wall.js" defer></script>' if home else ""}
+<script src="{assets}/js/site.js" defer></script>{f'<script src="{assets}/js/wall.js" defer></script>' if home else ""}{f'<script src="{assets}/js/motion.js" defer></script>' if "data-stagehost" in body else ""}
 </body></html>"""
 
 def key_list(lang, C):
@@ -279,14 +279,14 @@ def build_site():
             elif path == "research/":
                 groups = "".join(f'<section class="theme"><h2>{t[0 if en else 1]}</h2><div class="posters">{"".join(poster(lang, path, by_id[i]) for i in t[2])}</div></section>' for t in THEMES)
                 OT = OPEN_T[lang]
-                body = (f'<main id="main" tabindex="-1">{inner_head(U["r_title"], U["r_lead"])}{open_list(lang, lambda p: link(lang, path, lang, p))}'
+                body = (f'<main id="main" tabindex="-1">{inner_head(U["r_title"], U["r_lead"])}{open_list(lang, lambda p: link(lang, path, lang, p), rel(page_dir(lang, path), ROOT / "assets", trailing=False))}'
                         f'<section class="older"><h2>{OT["older"]}</h2><p class="o-lead">{OT["older_lead"]}</p></section>{legend(lang, C)}{groups}</main>')
                 html_ = shell(lang, path, C, C["title"]["research"], body, active="research/", desc=desc)
             elif path.startswith("open/"):
-                body, r = open_page(path.split("/")[1], lang, lambda p: link(lang, path, lang, p), attr, PUBLIC, pills(lang), C["aria"]["pager"])
+                body, r = open_page(path.split("/")[1], lang, lambda p: link(lang, path, lang, p), attr, PUBLIC, pills(lang), C["aria"]["pager"], rel(page_dir(lang, path), ROOT / "assets", trailing=False))
                 html_ = shell(lang, path, C, r["title"], body, active="research/", desc=f'{r["answer"]} {r["big"]}: {r["cap"]}.', og_type="article")
             elif path == "support/":
-                body = support_page(lang, lambda p: link(lang, path, lang, p), GITHUB, C["projects"]["items"][0])
+                body = support_page(lang, lambda p: link(lang, path, lang, p), GITHUB, C["projects"]["items"][0], attr, rel(page_dir(lang, path), ROOT / "assets", trailing=False))
                 html_ = shell(lang, path, C, SUP[lang]["title"], body, active="support/", desc=SUP[lang]["lead"])
             elif path.startswith("research/"):
                 rid = path.split("/")[1]; r = by_id[rid]; DL = C["detail_labels"]; repo = REPO.get(rid)

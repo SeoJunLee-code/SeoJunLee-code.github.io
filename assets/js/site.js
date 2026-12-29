@@ -49,10 +49,10 @@
   // 4. Page to page, a study header grows out of the panel that led to it, and shrinks back on return.
   var name = function (el, n) { if (el) el.style.viewTransitionName = n; }, head = document.querySelector('.study');
   document.addEventListener('click', function (e) {
-    var a = e.target.closest('a.band,a.poster,a.pg'); if (!a) return;
+    var a = e.target.closest('a.band,a.poster'); if (!a) return;
     name(head, 'none'); name(a, 'study');
   });
-  addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('a.band,a.poster,a.pg').forEach(function (a) { name(a, ''); }); });
+  addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('a.band,a.poster').forEach(function (a) { name(a, ''); }); });
   addEventListener('pagereveal', function (e) {
     if (!e.viewTransition) return;
     var from = window.navigation && navigation.activation && navigation.activation.from, m = from && from.url && from.url.match(/research\/([^/]+)\//);
@@ -62,33 +62,30 @@
   });
   if (head) name(head, 'study');
 
-  // 5. A study chart can be played again; the command can be copied.
-  var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  document.querySelectorAll('.replay').forEach(function (b) {
-    var d = b.parentNode.querySelector('.draw'); if (still) return;
-    b.hidden = false;
-    b.addEventListener('click', function () { d.classList.remove('in'); void d.getBoundingClientRect(); requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('in'); }); }); });
-  });
-  if (navigator.clipboard) document.querySelectorAll('.copy').forEach(function (b) {
+  // 5. Commands and account numbers can be copied; the chosen amount is repeated on the account card.
+  function copier(b, get) {
     var label = b.textContent; b.hidden = false; b.setAttribute('aria-live', 'polite');
     b.addEventListener('click', function () {
-      navigator.clipboard.writeText(b.parentNode.querySelector('code').textContent).then(function () {
-        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1800);
-      }, function () {});
+      function say(s) { b.textContent = s; setTimeout(function () { b.textContent = label; }, 2200); }
+      if (!navigator.clipboard) return say(b.dataset.fail || label);
+      navigator.clipboard.writeText(get()).then(function () { say(b.dataset.done); }, function () { say(b.dataset.fail || label); });
     });
-  });
+  }
+  document.querySelectorAll('.copy').forEach(function (b) { copier(b, function () { return b.parentNode.querySelector('code').textContent; }); });
+  document.querySelectorAll('.cp').forEach(function (b) { copier(b, function () { return b.dataset.num; }); });
+  document.querySelectorAll('.opts input').forEach(function (i) { i.addEventListener('change', function () { var a = document.querySelector('.pay [data-amt]'); if (a) a.textContent = i.value; }); });
 
-  // 6. Sponsor page: how many flames, and what they come to.
+  // 6. Kiln: every flame added flies into the fire.
   document.querySelectorAll('.sparks').forEach(function (s) {
-    var n = s.querySelector('input'), out = s.querySelector('output'), fire = s.querySelector('.sp-fire'), max = +n.max, ko = s.dataset.lang === 'ko';
-    var flame = '<svg viewBox="-50 -104 100 148"><path fill="#e8501c" d="M0-100C6-62 46-46 46-8 46 22 24 40 0 40S-46 22-46-8C-46-46-6-62 0-100Z"/><path fill="#ffb347" transform="translate(0 16) scale(.5)" d="M0-100C6-62 46-46 46-8 46 22 24 40 0 40S-46 22-46-8C-46-46-6-62 0-100Z"/></svg>';
-    function show() {
-      var v = Math.min(max, Math.max(1, Math.floor(+n.value) || 1)), won = (v * s.dataset.won).toLocaleString('en-US');
-      out.textContent = ko ? won + '원' : '₩' + won; fire.innerHTML = flame.repeat(Math.min(v, 40)); return v;
-    }
-    s.hidden = false;
-    n.addEventListener('input', show); n.addEventListener('change', function () { n.value = show(); });
-    s.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { n.value = show() + +b.dataset.d; n.value = show(); }); });
-    show();
+    var n = 1, o = s.querySelector('output'), ko = s.dataset.lang === 'ko', card = document.querySelector('.acc.k [data-amt]');
+    s.querySelector('.sp-row').hidden = false;
+    s.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var d = +b.dataset.d; n = Math.max(1, Math.min(1000, n + d));
+        var w = (n * s.dataset.won).toLocaleString('en-US'); w = ko ? w + '원' : '₩' + w;
+        o.textContent = s.dataset.out.replace('{n}', n).replace('{w}', w); if (card) card.textContent = w;
+        var f = document.querySelector('.kn .mo'); if (f.blocks) f.blocks.add(n, d > 0);
+      });
+    });
   });
 })();

@@ -1,7 +1,35 @@
 {
- "note": "Settings of the sponsor page. Change people and as_of by hand after checking the deposits; the bricks and the counters follow. contact.url: a private form or address. Empty = the page says the contact window opens together with the page.",
+ "note": "Settings of the sponsor page. Change people and as_of by hand after checking the deposits; the bricks and the counters follow. accounts: shown on the page with a copy button once bank, number and holder are all filled in; empty = the page says the account is not up yet. contact.url: a private form or address.",
  "as_of": "2026-12-29",
- "contact": {"url": ""},
- "research": {"people": 0, "goal_people": 30, "goal_won": 300000, "tiers_won": [10000, 30000]},
- "kiln": {"people": 0, "sparks": 0, "spark_won": 3000, "goal_people": 100, "goal_sparks": 1000}
+ "contact": {
+  "url": ""
+ },
+ "research": {
+  "people": 0,
+  "goal_people": 30,
+  "goal_won": 300000,
+  "tiers_won": [
+   10000,
+   30000
+  ]
+ },
+ "kiln": {
+  "people": 0,
+  "sparks": 0,
+  "spark_won": 3000,
+  "goal_people": 100,
+  "goal_sparks": 1000
+ },
+ "accounts": {
+  "research": {
+   "bank": "",
+   "number": "",
+   "holder": ""
+  },
+  "kiln": {
+   "bank": "",
+   "number": "",
+   "holder": ""
+  }
+ }
 }

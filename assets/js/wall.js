@@ -1,5 +1,7 @@
 // The wall: one field of blocks behind the home page. Every section with data-wall is one arrangement of it,
 // and the blocks turn over from one arrangement to the next as the section edge passes them.
+// A featured study is told in two arrangements: what the question assumes (pre), then what the data shows. Scrolling through
+// the section moves only the blocks that differ, the numbers count along, and the answer appears when they have settled.
 // Heights and counts come from the page's own data attributes. Without WebGL 2 the page keeps its still charts.
 (function () {
   'use strict';
@@ -7,7 +9,8 @@
   if (!canvas) return;
   var gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return;
-  var calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var calm = matchMedia('(prefers-reduced-motion:reduce)').matches, dirty = true;
+  try { if (localStorage.getItem('still') === '1') calm = true; } catch (e) {}
   // Letter outlines (1000 units per em), taken from the two site fonts so the wall never waits for a font file.
   var AEVORIN = {"w":7248,"g":[["M50 0H344L410 -132H788L852 0H1148L784 -676H414ZM484 -303 599 -536H600L715 -303Z",0,1195],["M60 0H889V-181H343V-254H838V-422H343V-494H889V-675H60Z",1195,962],["M384 0H728L1070 -675H784L557 -194H556L326 -675H41Z",2157,1116],["M563 8Q795 8 941 -80Q1087 -168 1087 -337Q1087 -507 941 -594Q795 -682 563 -682Q331 -682 186 -595Q40 -508 40 -337Q40 -168 186 -80Q332 8 563 8ZM563 -173Q456 -173 390 -214Q323 -256 323 -337Q323 -419 390 -460Q456 -501 563 -501Q671 -501 738 -460Q804 -419 804 -337Q804 -256 738 -214Q671 -173 563 -173Z",3273,1130],["M70 0H353V-213H677Q823 -213 910 -268Q997 -323 997 -444Q997 -566 915 -620Q833 -675 697 -675H70ZM704 0H1024L706 -316H418ZM353 -383V-494H616Q667 -494 690 -481Q714 -468 714 -438Q714 -409 691 -396Q668 -383 616 -383Z",4403,1074],["M112 0H392V-675H112Z",5476,513],["M70 0H353V-481H355L715 0H1160V-675H877V-213H876L527 -675H70Z",5990,1258]]}, BEYOND = {"w":6465,"g":[["M57 -707H236V0H57ZM229 -707H342Q416 -707 472 -685Q527 -663 558 -623Q588 -582 588 -528Q588 -476 558 -437Q528 -397 473 -376Q417 -355 342 -355H229L470 -386V-356L229 -387H354Q435 -387 495 -364Q555 -341 587 -298Q619 -255 619 -196Q619 -138 587 -93Q555 -49 495 -24Q435 0 354 0H229ZM395 -232Q395 -256 376 -269Q358 -281 325 -281H244V-184H325Q358 -184 376 -196Q395 -209 395 -232ZM381 -490Q381 -512 364 -523Q348 -535 316 -535H244V-445H316Q348 -445 364 -457Q381 -469 381 -490Z",0,648],["M25 -252Q25 -330 61 -391Q97 -451 160 -484Q223 -518 302 -518Q381 -518 442 -484Q503 -451 537 -391Q570 -331 570 -252Q570 -229 566 -203H122V-309H386L379 -304Q379 -322 370 -337Q360 -352 343 -360Q326 -369 302 -369Q277 -369 258 -360Q239 -351 228 -334Q217 -317 217 -295V-217Q217 -193 229 -174Q241 -155 262 -145Q283 -135 310 -135Q336 -135 354 -145Q372 -155 381 -174L552 -116Q520 -55 458 -21Q396 14 310 14Q224 14 160 -20Q96 -53 61 -113Q25 -173 25 -252Z",608,596],["M16 -504H220L392 0H218ZM218 0 313 -210H329L321 -206L427 -504H631L335 211H131Z",1164,646],["M25 -252Q25 -327 61 -388Q97 -448 159 -483Q222 -518 298 -518Q375 -518 437 -483Q499 -448 535 -388Q570 -327 570 -252Q570 -178 535 -117Q499 -56 437 -21Q375 14 298 14Q222 14 159 -21Q97 -56 61 -117Q25 -178 25 -252ZM387 -252Q387 -278 375 -299Q364 -319 344 -331Q323 -342 298 -342Q272 -342 252 -331Q232 -319 221 -299Q209 -278 209 -252Q209 -227 221 -206Q232 -186 252 -174Q272 -162 298 -162Q323 -162 344 -174Q364 -185 375 -206Q387 -227 387 -252Z",1771,596],["M53 -504H248V0H53ZM326 -342Q302 -342 284 -330Q267 -317 257 -291Q248 -265 248 -223L229 -332V-428H264L229 -332Q229 -387 252 -429Q275 -471 317 -494Q358 -518 411 -518Q469 -518 511 -490Q554 -462 577 -411Q600 -359 600 -289V0H404V-254Q404 -295 383 -318Q362 -342 326 -342Z",2326,652],["M590 -707H395V-386L417 -252L395 -102V0H590ZM379 -59H440V-445H379L429 -252Q429 -346 409 -405Q389 -464 350 -491Q312 -518 256 -518Q188 -518 136 -483Q84 -448 55 -388Q25 -327 25 -252Q25 -177 55 -116Q84 -56 136 -21Q188 14 256 14Q312 14 350 -14Q389 -41 409 -100Q429 -158 429 -252ZM221 -252Q221 -278 232 -299Q243 -319 264 -331Q284 -342 310 -342Q335 -342 355 -331Q375 -319 387 -299Q398 -278 398 -252Q398 -227 387 -206Q375 -186 355 -174Q335 -162 310 -162Q284 -162 264 -174Q243 -186 232 -206Q221 -226 221 -252Z",2939,643],["M14 -707H232L426 0L270 -290H426V0H240ZM465 -707H600L611 -597V-384H494L611 -597L441 0H270ZM494 -597 506 -707H641L836 0L680 -290H836V0H664ZM873 -707H1092L865 0H680Z",3736,1105],["M53 -707H248V0H53ZM326 -342Q302 -342 284 -330Q267 -317 257 -291Q248 -265 248 -223L229 -332V-428H264L229 -332Q229 -387 252 -429Q275 -471 317 -494Q358 -518 411 -518Q469 -518 511 -490Q554 -462 577 -411Q600 -359 600 -289V0H404V-254Q404 -295 383 -318Q362 -342 326 -342Z",4801,652],["M256 14Q189 14 137 -21Q84 -56 55 -116Q25 -177 25 -252Q25 -327 55 -388Q84 -448 137 -483Q189 -518 256 -518Q312 -518 351 -491Q389 -464 409 -405Q429 -346 429 -252L379 -445H440V-59H379L429 -252Q429 -158 409 -100Q389 -41 351 -14Q312 14 256 14ZM398 -252Q398 -278 387 -299Q376 -319 355 -331Q335 -342 310 -342Q284 -342 264 -331Q244 -319 232 -299Q221 -278 221 -252Q221 -227 232 -206Q244 -186 264 -174Q284 -162 310 -162Q335 -162 355 -174Q376 -186 387 -206Q398 -227 398 -252ZM395 0V-102L417 -252L395 -386V-504H590V0Z",5413,643],["M27 -504H414V-355H27ZM109 -215V-629H305V-228Q305 -196 318 -183Q331 -170 362 -170Q387 -170 414 -177V-3Q371 14 317 14Q249 14 203 -12Q156 -38 133 -89Q109 -140 109 -215Z",6016,449]]}, EXISTS = {"w":3019,"g":[["M57 -707H260V0H57ZM258 -191H539V0H258ZM258 -438H504V-270H258ZM258 -707H531V-516H258Z",0,588],["M188 -252 16 -504H243L309 -396L301 -398H316L309 -396L375 -504H603L431 -252L602 0H374L309 -107L316 -104H301L309 -107L244 0H17Z",548,618],["M53 -504H248V0H53ZM40 -654Q40 -685 55 -709Q69 -734 95 -748Q120 -762 150 -762Q182 -762 207 -748Q232 -734 247 -709Q261 -685 261 -654Q261 -624 247 -600Q232 -575 207 -561Q182 -547 150 -547Q120 -547 95 -561Q69 -575 55 -600Q40 -624 40 -654Z",1126,301],["M25 -54 113 -176Q146 -155 177 -145Q207 -135 236 -135Q258 -135 269 -140Q279 -145 279 -154Q279 -160 275 -165Q271 -169 262 -173Q252 -177 236 -180L214 -185Q130 -203 85 -244Q41 -284 41 -343Q41 -393 71 -433Q102 -473 154 -495Q207 -518 271 -518Q321 -518 370 -504Q418 -490 467 -461L382 -334Q356 -352 329 -360Q301 -369 271 -369Q250 -369 238 -364Q227 -359 227 -351Q227 -347 229 -343Q232 -340 239 -337Q245 -335 255 -332L279 -326Q375 -304 420 -264Q465 -224 465 -162Q465 -110 437 -71Q408 -31 356 -9Q304 14 236 14Q175 14 119 -4Q62 -22 25 -54Z",1387,490],["M27 -504H414V-355H27ZM109 -215V-629H305V-228Q305 -196 318 -183Q331 -170 362 -170Q387 -170 414 -177V-3Q371 14 317 14Q249 14 203 -12Q156 -38 133 -89Q109 -140 109 -215Z",1837,449],["M25 -54 113 -176Q146 -155 177 -145Q207 -135 236 -135Q258 -135 269 -140Q279 -145 279 -154Q279 -160 275 -165Q271 -169 262 -173Q252 -177 236 -180L214 -185Q130 -203 85 -244Q41 -284 41 -343Q41 -393 71 -433Q102 -473 154 -495Q207 -518 271 -518Q321 -518 370 -504Q418 -490 467 -461L382 -334Q356 -352 329 -360Q301 -369 271 -369Q250 -369 238 -364Q227 -359 227 -351Q227 -347 229 -343Q232 -340 239 -337Q245 -335 255 -332L279 -326Q375 -304 420 -264Q465 -224 465 -162Q465 -110 437 -71Q408 -31 356 -9Q304 14 236 14Q175 14 119 -4Q62 -22 25 -54Z",2246,490],["M45 -99Q45 -131 60 -156Q75 -182 102 -196Q128 -211 161 -211Q194 -211 221 -196Q247 -182 262 -156Q277 -131 277 -99Q277 -67 262 -42Q247 -16 221 -1Q194 14 161 14Q128 14 102 -1Q75 -16 60 -42Q45 -67 45 -99Z",2697,322]]};
 
@@ -18,7 +21,7 @@
   var COMMON = `#version 300 es
   precision highp float; precision highp int;
   uniform ivec2 uGrid; uniform sampler2D uA, uB; uniform mat4 uVP, uLight;
-  uniform float uEdge, uTime, uRadial, uSwell; uniform vec3 uPtr; uniform vec3 uShock[4]; uniform vec4 uHot;
+  uniform float uEdge, uTime, uRadial, uSwell, uOnly; uniform vec3 uPtr; uniform vec3 uShock[4]; uniform vec4 uHot;
   float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float hgt(float a){return a*255./8.-${DEPTH}.;}
   // the 24 corners of a cube, four per face
@@ -31,6 +34,7 @@
     float rnd=hash(vec2(ij));
     vec4 q=uVP*vec4(c,0.,1.); float sy=q.y/q.w;
     float t=mix(clamp((uEdge-sy-rnd*.28)/.42,0.,1.), clamp((uEdge*1.8-length(c)/(.5*length(vec2(uGrid)))-rnd*.3)/.45,0.,1.), uRadial);
+    if(uOnly>.5&&A==B) t=0.;                               // inside one study only the blocks that change move
     float e=t*t*(3.-2.*t), pop=sin(3.14159*e);
     float h=mix(hgt(A.a),hgt(B.a),e), kick=0.;
     float w=sin(c.x*.085+uTime*.7)*sin(c.y*.11-uTime*.55)+.6*sin((c.x+c.y)*.05-uTime*.9);
@@ -173,36 +177,36 @@
       return { bg: BLUE, field: F, cam: [.04, -.1, 1] };
     },
     // one tile per percent of the turns that were needed: kept tiles stand, forgotten ones sink
-    kept: function (el, D) {
-      var F = Field(BLUE), n = D.groups.length, r = wide ? { u: W * .47, v: H * .13, w: W * .5, h: H * .74 } : { u: W * .04, v: H * .1, w: W * .92, h: H * .4 }, gap = 3, p = Math.max(2, Math.floor(Math.min((r.w - gap) / n, r.h * .86) / 10)), s = p * 10;
+    kept: function (el, D, pre) {
+      var F = Field(BLUE), n = D.groups.length, r = wide ? { u: W * .487, v: H * .13, w: W * .507, h: H * .74 } : { u: W * .04, v: H * .1, w: W * .92, h: H * .4 }, gap = 5, p = Math.max(2, Math.floor(Math.min((r.w - gap) / n, r.h * .86) / 10)), s = p * 10;
       var u0 = r.u + (r.w - s * n - gap * (n - 1)) / 2, v0 = r.v + (r.h - s) / 2 + 2, at = [];
       D.groups.forEach(function (g, i) {
         var u = Math.round(u0 + i * (s + gap)), v = Math.round(v0);
-        waffle(F, u, v, 10, 10, p, 100, Math.round(g[0]), [i ? CORAL : WHITE, i ? 7 : 12], [DEEP, -7]);
-        at.push([u, v - 2, 6]);
+        waffle(F, u, v, 10, 10, p, 100, pre ? 100 : Math.round(g[0]), [i ? CORAL : WHITE, i ? 7 : 12], [DEEP, -7]);
+        at.push([u, v - 3, i ? 7 : 12]);
       });
       at.push([Math.round(u0), Math.round(v0) + s + (wide ? 11 : 13), 0]);
       return { bg: BLUE, field: F, cam: wide ? [-.36, -.3, 1.04] : [-.16, -.34, 1.02], drift: .3, at: at };
     },
     // one block per problem: the ones the majority got wrong stand up
-    votes: function (el, D) {
+    votes: function (el, D, pre) {
       var F = Field(RED), r = region(), cols = 12, rows = 10, gu = Math.round(r.w * .05);
       var p = Math.max(2, Math.floor(Math.min((r.w - gu) / 2 / cols, r.h * 1.04 / (rows * 2 + 3.4)))), gv = wide ? 15 : Math.round(p * 6), at = [], u0 = r.u + (r.w - cols * p * 2 - gu) / 2, v0 = r.v + (r.h - rows * p * 2 - gv) / 2 + 2;
       D.groups.forEach(function (g, i) {
         var u = Math.round(u0 + (i % 2) * (cols * p + gu)), v = Math.round(v0 + (i >> 1) * (rows * p + gv));
-        waffle(F, u, v, cols, rows, p, g[1], g[0], [INK, 10], [WHITE, 3]);
+        waffle(F, u, v, cols, rows, p, g[1], pre ? 0 : g[0], [INK, 10], [WHITE, 3]);
         at.push([u, v + (rows - Math.ceil(g[1] / cols)) * p - 2, 3]);
       });
       at.push([Math.round(u0), Math.round(v0 + rows * p * 2 + gv) + (wide ? 7 : 10), 0]);
       return { bg: RED, field: F, cam: wide ? [-.34, -.3, 1.06] : [-.14, -.34, 1.02], drift: .3, at: at };
     },
     // cost of compacting against keeping everything (=1, the ridge)
-    cost: function (el, D) {
+    cost: function (el, D, pre) {
       var F = Field(BLUE), r = region(), n = D.groups.length, bw = Math.floor(r.w / n * .62), step = r.w / n, base = Math.round(r.v + r.h * .9), unit = r.h * .82 / D.max, at = [];
       D.groups.forEach(function (g, i) {
-        var h = Math.max(1, Math.round(g[0] * unit)), u = Math.round(r.u + i * step + (step - bw) / 2), over = g[0] > 1;
+        var c = pre ? 1 : g[0], h = Math.max(1, Math.round(c * unit)), u = Math.round(r.u + i * step + (step - bw) / 2), over = c > 1;
         F.rect(u, base - h, bw, h, over ? RED : WHITE, over ? 17 : 9);
-        at.push(Math.abs(g[0] - 1) < .06 ? [u, base - unit - 3, 19] : [u, base - h - 2, over ? 17 : 9]);
+        at.push(Math.abs(c - 1) < .06 ? [u, base - unit - 3, 19] : [u, base - h - 2, over ? 17 : 9]);
       });
       var y = Math.round(base - unit);
       for (var x = Math.round(r.u - 2); x < r.u + r.w + 2; x++) if (Math.floor(x / 2) % 2) F.set(x, y, INK, 19);
@@ -237,10 +241,14 @@
       b = [Math.min(b[0], a), Math.max(b[1], a), Math.min(b[2], c), Math.max(b[3], c)];
     }
     light = mul(ortho(b[0], b[1], b[2], b[3], 20, 420), view);
-    scenes.forEach(function (s) { if (s.tex) gl.deleteTexture(s.tex); });
+    scenes.forEach(function (s) { gl.deleteTexture(s.tex); if (s.pre) gl.deleteTexture(s.pre.tex); }); dirty = true;
     scenes = [].map.call(document.querySelectorAll('[data-wall]'), function (el) {
-      var s = BUILD[el.dataset.wall](el, el.dataset.groups ? { groups: JSON.parse(el.dataset.groups), max: +el.dataset.max } : null);
-      s.el = el; s.labels = [].slice.call(el.querySelectorAll('.lb')); s.text = el.querySelector('.feat-t,.intro'); return up(s);
+      var kind = el.dataset.wall, D = el.dataset.groups ? { groups: JSON.parse(el.dataset.groups), max: +el.dataset.max } : null, s = BUILD[kind](el, D), old = scenes.filter(function (o) { return o.el === el; })[0];
+      if (D) { s.pre = up(BUILD[kind](el, D, true)); s.from = { votes: 0, kept: 100, cost: 1 }[kind]; s.k = old ? old.k : undefined; }
+      s.box = el.querySelector('.lbs');
+      s.el = el; s.labels = [].slice.call(el.querySelectorAll('.lb'));
+      s.nums = s.labels.map(function (l) { var b = l.querySelector('b'); if (!b) return null; b._full = b._full || b.textContent; return { b: b, full: b._full, to: parseFloat(b._full), d: (b._full.match(/^\d+\.(\d+)/) || ['', ''])[1].length }; });
+      s.text = el.querySelector('.feat-t,.intro'); return up(s);
     });
     if (blank) gl.deleteTexture(blank.tex); blank = up(BUILD.blank());
   }
@@ -260,20 +268,25 @@
     var d = [0, 1, 2].map(function (i) { return v[i * 4] * a * t * asp + v[i * 4 + 1] * b * t - v[i * 4 + 2]; });
     var k = -cam.eye[2] / d[2]; return [cam.eye[0] + d[0] * k, cam.eye[1] + d[1] * k];
   }
-  if (!calm) {
+  {
     addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'touch') return;
+      if (calm || e.pointerType === 'touch') return;
       ptr.nx = e.clientX / vw * 2 - 1; ptr.ny = e.clientY / vh * 2 - 1; ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.tz = 1;
     }, { passive: true });
     document.addEventListener('pointerleave', function () { ptr.tz = 0; });
     addEventListener('click', function (e) {
-      if (e.target.closest('a,button,iframe,input') || !e.target.closest('[data-wall]')) return;
+      if (calm || e.target.closest('a,button,iframe,input') || !e.target.closest('[data-wall]')) return;
       var p = onWall(e.clientX, e.clientY); shocks[si++ % 4] = [p[0], p[1], now];
     });
   }
 
+  // The button in the opening section stops all of this, and the choice is remembered.
+  var still = document.querySelector('.still');
+  function label() { still.textContent = calm ? still.dataset.off : still.dataset.on; }
+  if (still) { label(); still.addEventListener('click', function () { calm = !calm; dirty = true; ptr.z = ptr.tz = 0; label(); try { localStorage.setItem('still', calm ? '1' : '0'); } catch (e) {} }); }
+
   // ---------------------------------------------------------------- frame
-  var FOV = .56, cam = {}, now = 0, start = null, last = 0, slow = 0, frames = 0, shadows = 1, drawn = false, running = true;
+  var FOV = .56, cam = {}, now = 0, start = null, last = 0, slow = 0, frames = 0, shadows = 1, drawn = false, running = true, lastY = -1;
   function mix(a, b, t) { return a + (b - a) * t; }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function camera(y, p, d) {
@@ -285,7 +298,7 @@
     gl.useProgram(pr.p);
     gl.uniform2i(u.uGrid, C, R); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLight, false, light);
     gl.uniform1i(u.uA, 0); gl.uniform1i(u.uB, 1);
-    gl.uniform1f(u.uEdge, st.edge); gl.uniform1f(u.uRadial, st.radial); gl.uniform1f(u.uTime, now); gl.uniform4fv(u.uHot, st.hot);
+    gl.uniform1f(u.uEdge, st.edge); gl.uniform1f(u.uRadial, st.radial); gl.uniform1f(u.uOnly, st.only); gl.uniform1f(u.uTime, now); gl.uniform4fv(u.uHot, st.hot);
     gl.uniform1f(u.uSwell, calm ? 0 : st.swell); gl.uniform3f(u.uPtr, ptr.x, ptr.y, ptr.z); gl.uniform3fv(u.uShock, [].concat.apply([], shocks));
     if (u.uShadow) { gl.uniform1i(u.uShadow, 2); gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uTint, st.tint); gl.uniform1f(u.uShadowOn, shadows); }
     gl.drawElementsInstanced(gl.TRIANGLES, 30, gl.UNSIGNED_BYTE, 0, C * R);
@@ -295,6 +308,8 @@
     if (!running) return;
     requestAnimationFrame(frame);
     if (start === null) start = ms;
+    if (calm && drawn && !dirty && lastY === scrollY) { last = ms; return; }   // nothing moves: draw nothing
+    dirty = false; lastY = scrollY;
     var dt = Math.min(.1, (ms - last) / 1000); last = ms; now = (ms - start) / 1000 + 100;
     render(dt);
   }
@@ -307,7 +322,15 @@
     var cy = A.cam[0], cp = A.cam[1], cd = A.cam[2], sw = A.swell || .32, along = Math.min(1, Math.max(0, -A.r.top / Math.max(1, A.r.height - vh)));
     if (A.drift) cy += A.drift * along; else if (i === 0) { var a0 = Math.min(1, Math.max(0, -A.r.top / vh)); cp += a0 * -.38; cd -= a0 * .12; }
     if (A !== B) { var e = k * k * (3 - 2 * k); cy = mix(cy, B.cam[0], e); cp = mix(cp, B.cam[1], e); cd = mix(cd, B.cam[2], e) - Math.sin(3.14 * e) * .1; sw = mix(sw, B.swell || .32, e); }
-    var tex = [A.tex, B.tex], tint = [0, 1, 2].map(function (c) { return mix(A.bg[c], B.bg[c], k) / 255; });
+    var only = 0;
+    on.forEach(function (s) {                      // how far each study on screen has been told, 0..1
+      if (!s.pre) return;
+      var to = calm ? 1 : Math.min(1, Math.max(0, (Math.min(1, Math.max(0, -s.r.top / Math.max(1, s.r.height - vh))) - .1) / .5));
+      s.k = s.k === undefined || calm ? to : s.k + (to - s.k) * (1 - Math.exp(-dt * 7)); if (Math.abs(to - s.k) < .002) s.k = to;
+      if (s.k > .6) s.el.classList.add('told');
+    });
+    if (A === B && A.pre && A.k < 1) { only = 1; edge = -1 + A.k * 2.75; }
+    var tex = [A === B && A.pre && A.k < 1 ? A.pre.tex : A.tex, A !== B && B.pre && B.k < 1 ? B.pre.tex : B.tex], tint = [0, 1, 2].map(function (c) { return mix(A.bg[c], B.bg[c], k) / 255; });
     if (!calm && intro < 3.2 && i === 0 && A === B) {      // arrival: the paper turns over from the centre and the camera swings up
       var q = Math.min(1, intro / 3), z = 1 - Math.pow(1 - q, 4);
       radial = 1; edge = Math.max(0, (intro - .15) / 2.6); tex = [blank.tex, A.tex]; cp += (1 - z) * -.62; cy += (1 - z) * -.5; cd -= (1 - z) * .42; tint = [.45, .5, .9];
@@ -319,7 +342,7 @@
     var f = 1 - Math.exp(-dt * 9); cam.y += (cy - cam.y) * f; cam.p += (cp - cam.p) * f; cam.d += (cd - cam.d) * f;
     camera(cam.y + ptr.sx * .07, cam.p - ptr.sy * .05, cam.d);
     if (ptr.cx !== undefined) { var w = onWall(ptr.cx, ptr.cy), m = 1 - Math.exp(-dt * 11); ptr.x += (w[0] - ptr.x) * m; ptr.y += (w[1] - ptr.y) * m; ptr.z += (ptr.tz - ptr.z) * g; }
-    st = { hot: A.bg === INK || A.bg === BLUE && !A.at ? [1, .29, .18, 1] : [1, 1, 1, .3], edge: edge, radial: radial, swell: sw, tint: tint };
+    st = { hot: A.bg === INK || A.bg === BLUE && !A.at ? [1, .29, .18, 1] : [1, 1, 1, .3], edge: edge, radial: radial, only: only, swell: sw, tint: tint };
 
     gl.bindVertexArray(vao); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[1]);
@@ -332,14 +355,19 @@
     scenes.forEach(function (s) {
       if (!s.labels.length) return;
       var o = on.indexOf(s) < 0 ? 0 : s === B && A !== B ? Math.max(0, k * 2.6 - 1.6) : A !== B ? Math.max(0, 1 - k * 3) : 1;
+      var top = o ? s.box.getBoundingClientRect().top : 0;   // the wall is fixed but the section scrolls: take that out, so labels stay on their blocks
       s.labels.forEach(function (l, j) {
-        l.style.opacity = o; if (!o) return;
-        var p = s.at[j], x = p[0] - W / 2, y = H / 2 - p[1], z = p[2], v = cam.vp, w = v[3] * x + v[7] * y + v[11] * z + v[15];
+        var late = s.el.dataset.wall === 'cost' && !s.nums[j] ? Math.min(1, Math.max(0, s.k * 6 - 5)) : 1;   // this note would sit on the numbers while the bars are level
+        l.style.opacity = o * late; if (!o) return;
+        var n = s.nums[j], p0 = s.pre.at[j], q = Math.min(1, Math.max(0, s.k * 1.5 - .25)), p = [0, 1, 2].map(function (i) { return mix(p0[i], s.at[j][i], q); });
+        if (n) { var str = q === 1 ? n.full : mix(s.from, n.to, q).toFixed(n.d) + n.full.replace(/^[\d.]+/, ''); if (n.now !== str) n.b.textContent = n.now = str; }
+        var x = p[0] - W / 2, y = H / 2 - p[1], z = p[2], v = cam.vp, w = v[3] * x + v[7] * y + v[11] * z + v[15];
         var X = (v[0] * x + v[4] * y + v[8] * z + v[12]) / w, Y = (v[1] * x + v[5] * y + v[9] * z + v[13]) / w;
-        l.style.transform = 'translate(' + ((X * .5 + .5) * vw).toFixed(1) + 'px,' + ((.5 - Y * .5) * vh).toFixed(1) + 'px) translateY(-100%)';
+        l.style.transform = 'translate(' + ((X * .5 + .5) * vw).toFixed(1) + 'px,' + ((.5 - Y * .5) * vh - top).toFixed(1) + 'px) translateY(-100%)';
       });
     });
-    if (A !== B && A.text) A.text.style.opacity = Math.max(0, 1 - k * 2.2); else if (A.text) A.text.style.opacity = '';
+    var gone = A !== B ? k : A.pre && !wide ? Math.max(0, 1 - A.r.bottom / vh) : 0;   // on a phone the text would slide over the blocks
+    if (gone && A.text) A.text.style.opacity = Math.max(0, 1 - gone * (wide ? 2.2 : 4)); else if (A.text) A.text.style.opacity = '';
     if (B !== A && B.text) B.text.style.opacity = '';
     if (!drawn) { drawn = true; root.classList.add('walled'); }
 

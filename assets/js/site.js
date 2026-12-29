@@ -1,7 +1,7 @@
-// The site works without this file; it adds four things.
+// The site works without this file; it adds five things.
 (function () {
   // 1. Charts draw themselves when they come into view.
-  var charts = document.querySelectorAll('.draw,.strip,.feat');
+  var charts = document.querySelectorAll('.draw,.led,.feat');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
@@ -49,10 +49,10 @@
   // 4. Page to page, a study header grows out of the panel that led to it, and shrinks back on return.
   var name = function (el, n) { if (el) el.style.viewTransitionName = n; }, head = document.querySelector('.study');
   document.addEventListener('click', function (e) {
-    var a = e.target.closest('a.band,a.poster,a.pg'); if (!a) return;
+    var a = e.target.closest('a.row-s,a.poster,a.pg'); if (!a) return;
     name(head, 'none'); name(a, 'study');
   });
-  addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('a.band,a.poster,a.pg').forEach(function (a) { name(a, ''); }); });
+  addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('a.row-s,a.poster,a.pg').forEach(function (a) { name(a, ''); }); });
   addEventListener('pagereveal', function (e) {
     if (!e.viewTransition) return;
     var from = window.navigation && navigation.activation && navigation.activation.from, m = from && from.url && from.url.match(/research\/([^/]+)\//);
@@ -61,4 +61,28 @@
     e.viewTransition.finished.finally(function () { name(back, ''); });
   });
   if (head) name(head, 'study');
+
+  // 5. Research index: the verdict legend filters the posters. The choice is kept in the address (?verdict=refuted).
+  var legend = document.querySelector('.legend'); if (!legend) return;
+  var showing = document.querySelector('.showing'), status = showing.querySelector('[role=status]');
+  function filter(v) {
+    var n = 0;
+    legend.classList.toggle('on', !!v);
+    legend.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.verdict === v ? 'true' : 'false'); });
+    document.querySelectorAll('.theme').forEach(function (t) {
+      var left = 0;
+      t.querySelectorAll('.poster').forEach(function (p) { p.hidden = !!v && !p.classList.contains('p-' + v); if (!p.hidden) left++; });
+      t.hidden = !left; n += left;
+    });
+    showing.hidden = !v; status.textContent = v ? n + (document.documentElement.lang === 'ko' ? '' : ' ') + status.dataset.unit : '';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-verdict]'); if (!b) return;
+    var v = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.verdict, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    history.replaceState(null, '', location.pathname + (v ? '?verdict=' + v : ''));
+    if (document.startViewTransition && !still) document.startViewTransition(function () { filter(v); }); else filter(v);
+    if (!b.dataset.verdict) legend.querySelector('button').focus({ preventScroll: true });   // its own button has just been hidden
+  });
+  var first = new URLSearchParams(location.search).get('verdict');
+  if (first && legend.querySelector('[data-verdict="' + CSS.escape(first) + '"]')) filter(first);
 })();

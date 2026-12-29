@@ -9,7 +9,7 @@ MINUS = "\u2212"
 
 
 def num(v, d):
-    return f"{v:.{d}f}".replace("-", MINUS)
+    return f"{v:,.{d}f}".replace("-", MINUS)
 
 
 def text(x, y, s, cls="", anchor="start"):
@@ -61,6 +61,19 @@ def bars(rows, top_value, ref=None, ref_label="", unit="", d=2, part_label=""):
         rx = 10 + x(ref)
         out += [f'<path class="r" d="M{rx:.1f} 0V{H}"/>', text(rx - 8, 22, ref_label, "rl", "end")]
     return svg(out)
+
+
+def ranges(rows, hi, ref, ref_label):
+    """rows: (label, low, high, value text, highlight). A thick bar from low to high per row, against one reference line."""
+    x = lambda v: 10 + v / hi * (W - 20)
+    top, step = 58, (H - 58) / len(rows)
+    line = "M%.1f 0V28" % x(ref) + "".join(f"M{x(ref):.1f} {top + i * step + 26:.1f}v34" for i in range(len(rows)))  # broken, so it never crosses a label
+    out = [text(x(ref) + 8, 22, ref_label, "rl")]
+    for i, (label, a, b, val, hot) in enumerate(rows):
+        y, k = top + i * step, "h" if hot else "m"
+        out.append(f'<g class="row" style="--i:{i}">{text(10, y + 16, label)}{text(W - 10, y + 16, val, "v", "end")}'
+                   f'<rect class="bar {k}" x="{x(a):.1f}" y="{y + 30:.1f}" width="{x(b) - x(a):.1f}" height="26"/></g>')
+    return svg(out + [f'<path class="r" d="{line}"/>'])
 
 
 def cells(n, cols, size, ox, oy, start=0, count=None):
@@ -150,6 +163,24 @@ def chart(rid, lang, D):
         return svg([text(10, 34, t("Retrieve", "검색")), text(300, 34, t("Select", "선택")), text(480, 34, t("Answer", "답변")),
                     f'<path class="cells s" d="{docs}"/>', f'<path class="thin" d="{links}M340 143L480 203M340 203H480M340 263L480 203"/>',
                     f'<path class="cells h" d="{keep}{sel}"/>', '<circle class="dot m" cx="550" cy="203" r="70"/>'])
+    if rid == "rom-weight":
+        V = D["rom"]["rivals"]
+        pick = [(0, t("Strongest SRAM, not buildable", "가장 강한 SRAM, 제작 불가"), True), (1, t("Strongest regarded as buildable", "제작 가능하다고 보는 최강"), True),
+                (3, t("Layout reported on silicon", "칩에서 동작이 보고된 배치"), False), (6, t("Published macro, untouched", "공개 매크로 그대로"), False)]
+        return ranges([(l, V[i][0], V[i][1], f"{V[i][0]}–{V[i][1]}×", hot) for i, l, hot in pick], 11.5, D["rom"]["goal"], t("goal: 2× less energy", "목표: 에너지 2배 절감"))
+    if rid == "recurrent-depth":
+        O = D["depth"]
+        return bars([(t("Oracle, best depth per problem", "오라클, 문제마다 최적 깊이"), O["saved_pct"], True, None), (t("Oracle, other prompt example", "오라클, 프롬프트 예시 변경"), O["other_example"]["saved_pct"], True, None),
+                     (t("Oracle, exact text match", "오라클, 글자 그대로 비교"), O["string_match_pct"], True, None), (t("Always 4, 1.9 points less accurate", "항상 4회, 정확도 1.9점 하락"), O["fixed4"]["saved_pct"], False, None)],
+                    55, O["bar_pct"], t("bar 40%", "기준 40%"), "%", 1)
+    if rid == "ai-found-algorithms":
+        r = {k: b for k, _, b in D["found"]["placement"]["rows"]}
+        return bars([(t("Best hand-written rule", "사람이 만든 최고 규칙"), r["balanced"], False, None), ("First Fit", r["first_fit"], False, None),
+                     (t("AI-found score, alone", "AI가 찾은 점수식 단독"), r["ai_score"], True, None)], 20000, None, "", t(" machines", "대"), 0)
+    if rid == "newlang":
+        S = D["newlang"]["safety"]
+        return intervals([(t("First run, flawed code", "첫 측정, 결함 있는 코드"), *S["registered"], False), (t("Repaired, 4 KB pages", "수정 후, 4KB 페이지"), *S["fixed_4k"], True),
+                          (t("Repaired, 2 MB pages", "수정 후, 2MB 페이지"), *S["fixed_2m"], True)], -6, 7, D["newlang"]["stop_pct"], t("stop below 5%", "5% 미만이면 중단"), "%", 1, True)
     raise KeyError(rid)
 
 
@@ -169,4 +200,8 @@ def key_figure(rid, D):
         "algorithm-innovation": (f'{F["algorithm"]["h1"][-1][1]:.3f}×', ("false positives, best case", "오탐률, 가장 좋은 지점")),
         "apts-x": (f'{F["aptsx"]["coverage_after_shift"]["aci_90"]:.1f}%', ("held after the shift, target 90%", "변화 후 유지, 목표 90%")),
         "anc-fxapa": (num(F["anc"]["measured_broadband_db"], 2), ("dB gain in real rooms", "dB, 실측 방에서의 이득")),
+        "recurrent-depth": (f'{F["depth"]["saved_pct"]}%', ("fewer repeats at best", "반복 절약의 상한")),
+        "ai-found-algorithms": (f'+{F["found"]["placement"]["extra_pct"]:.0f}%', ("machines, AI score alone", "기계 수, AI 점수식 단독")),
+        "newlang": (f'{F["newlang"]["budget"]["rejected"]}/{F["newlang"]["budget"]["valid"]}', ("valid programs rejected", "거절된 정상 프로그램")),
+        "rom-weight": (f'{F["rom"]["rivals"][0][0]}–{F["rom"]["rivals"][0][1]}×', ("less energy, goal 2×", "에너지 절감, 목표 2배")),
     }[rid]

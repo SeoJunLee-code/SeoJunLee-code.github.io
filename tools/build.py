@@ -9,15 +9,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from content import build as build_content, BADGES  # noqa: E402
 from charts import chart, key_figure  # noqa: E402
+from answers import ANSWERS  # noqa: E402
 
 D = json.load(open(ROOT / "data/research.json", encoding="utf-8"))
 LANGS = ("en", "ko")
 SITE = "https://seojunlee-code.github.io"
-# The research order everywhere (home strip, index, previous/next): four themes of three.
+# The research order everywhere (home list, index, previous/next): four themes of three.
 THEMES = (("Using language models", "언어모델 쓰기", ("h1", "context-compaction", "kore")),
-          ("Inside the model", "모델 안쪽", ("paper5", "llm-internal-computing", "world-model")),
+          ("Inside the model", "모델 안쪽", ("paper5", "llm-internal-computing", "world-model", "recurrent-depth")),
           ("Memory, creativity, responsibility", "기억, 창의성, 책임", ("ai-forgetting-review", "ai-creativity", "ai-responsibility")),
-          ("Systems and signals", "시스템과 신호", ("algorithm-innovation", "apts-x", "anc-fxapa")))
+          ("Algorithms and languages", "알고리즘과 언어", ("algorithm-innovation", "ai-found-algorithms", "newlang")),
+          ("Machines and signals", "기계와 신호", ("rom-weight", "apts-x", "anc-fxapa")))
 RIDS = tuple(i for t in THEMES for i in t[2])
 PAGES = ["", "research/", "projects/", "evidence/", "about/"] + [f"research/{i}/" for i in RIDS]
 MOVED = {"contact/": "about/#contact"}  # old address -> new place; a small redirect page keeps old links working
@@ -34,29 +36,26 @@ OG_IMAGE = ROOT / "assets/img/og.png"
 UI = {
     "en": dict(lead="I run small experiments on AI, and build the tools they need. What failed is published next to what held.",
                key={"refuted": "refuted", "mixed": "mixed", "partial": "partly reproduced", "exploratory": "exploratory", "progress": "in progress", "prototype": "prototype"},
-               strip="All twelve studies", key_head="Colour is the verdict", key_note="Blue held up. Red did not. White is still open.",
+               strip="All sixteen studies", key_head="Colour is the verdict", key_note="Blue held up. Red did not. White is still open.",
                hint="Click the wall.", keep=("By content", "By recency"), keep_note="100 blocks = every turn that was needed. Sunken ones were forgotten.", base="cost of keeping everything = 1", votes="1 block = 1 problem the model sometimes solves. Black: the majority was wrong.",
-               feat=(("h1", "Does majority voting fail more than half the time?", "No."),
-                     ("ai-forgetting-review", "What should an AI forget first?", "Judge by content, not by age."),
-                     ("context-compaction", "Does compacting a chat save Claude Code usage?", "It depends on the model.")),
-               read="Read the study", all_r="All twelve studies", built="Things I built", play="Play it here", keys="Arrow keys or WASD to move, Z or Space to act.", more_p="All projects",
+               still=("Stop motion", "Start motion"), every="Show all", shown="studies shown",
+               read="Read the study", all_r="All sixteen studies", built="Things I built", play="Play it here", keys="Arrow keys or WASD to move, Z or Space to act.", more_p="All projects",
                oss="Fixes sent to other people's projects", more_o="All contributions", caption="Four example scenes from the Kiln repository, running in the browser",
                contact="Contact", contact_body="GitHub is the place to reach me for now.", moved="This page has moved to About.", others="Other projects", private="Repository is private",
-               r_title="Research", r_lead="Twelve studies in four themes. The colour of each poster is its verdict, and its picture is its own data.",
+               r_title="Research", r_lead="Sixteen studies in five themes. The colour of each poster is its verdict, and its picture is its own data. Pick a verdict to see only those studies.",
                p_lead="Games, engines and tools. Kiln is public; the others are still private.", play_title="Kiln game, playable"),
     "ko": dict(lead="AI에 관한 작은 실험을 하고, 그 실험에 쓸 도구를 만듭니다. 틀린 결과도 맞은 결과와 똑같이 싣습니다.",
                key={"refuted": "반증", "mixed": "혼합", "partial": "부분 재현", "exploratory": "탐색", "progress": "진행 중", "prototype": "프로토타입"},
-               strip="연구 12건", key_head="색이 곧 판정입니다", key_note="파랑은 버틴 결과, 빨강은 반증된 결과, 흰색은 아직 모르는 것입니다.",
+               strip="연구 16건", key_head="색이 곧 판정입니다", key_note="파랑은 버틴 결과, 빨강은 반증된 결과, 흰색은 아직 모르는 것입니다.",
                hint="벽을 눌러 보세요.", keep=("내용 기준", "최근성 기준"), keep_note="블록 100개 = 필요한 턴 전체. 꺼진 블록은 잊은 턴입니다.", base="전부 유지할 때의 비용 = 1", votes="블록 1개 = 모델이 때때로 맞히는 문제 1개. 검은 블록은 다수결이 틀린 문제입니다.",
-               feat=(("h1", "다수결은 절반 넘게 틀릴까?", "아니요."),
-                     ("ai-forgetting-review", "AI는 무엇부터 잊어야 할까?", "오래된 순서가 아니라 내용으로."),
-                     ("context-compaction", "대화를 압축하면 Claude Code 사용량이 줄까?", "모델에 따라 다릅니다.")),
-               read="연구 보기", all_r="연구 12건 전체 보기", built="직접 만든 것", play="여기서 플레이", keys="방향키나 WASD로 움직이고, Z나 스페이스로 동작합니다.", more_p="프로젝트 전체 보기",
+               still=("모션 끄기", "모션 켜기"), every="전체 보기", shown="건 표시 중",
+               read="연구 보기", all_r="연구 16건 전체 보기", built="직접 만든 것", play="여기서 플레이", keys="방향키나 WASD로 움직이고, Z나 스페이스로 동작합니다.", more_p="프로젝트 전체 보기",
                oss="다른 사람의 프로젝트에 보낸 수정", more_o="기여 전체 보기", caption="Kiln 저장소의 예제 장면 네 개이며, 브라우저에서 실행한 화면입니다",
                contact="연락", contact_body="지금은 GitHub로 연락을 받습니다.", moved="이 페이지는 소개로 옮겼습니다.", others="다른 프로젝트", private="비공개 저장소",
-               r_title="연구", r_lead="연구 12건을 네 주제로 묶었습니다. 포스터의 색은 판정이고, 그림은 그 연구의 실제 데이터입니다.",
+               r_title="연구", r_lead="연구 16건을 다섯 주제로 묶었습니다. 포스터의 색은 판정이고, 그림은 그 연구의 실제 데이터입니다. 판정을 누르면 해당 연구만 볼 수 있습니다.",
                p_lead="게임과 엔진, 도구입니다. Kiln은 공개했고 나머지는 아직 비공개입니다.", play_title="플레이할 수 있는 Kiln 게임"),
 }
+FEATURED = ("h1", "ai-forgetting-review", "context-compaction")  # the three studies the block wall acts out
 KILN_SCENES = ("orchard3d", "boulders3d", "windmill", "garden")
 
 MARK = ('<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 56 27 8H37L56 56H44L32 24 20 56Z"/><path class="mk-bar" d="M26 44H38V56H26Z"/></svg>')
@@ -157,24 +156,27 @@ def key_list(lang, C):
     chips = "".join(f'<li><i class="sw p-{k}"></i>{UI[lang]["key"][k]} <b>{n}</b></li>' for k, n in counts.items() if n)
     return f'<ul class="key">{chips}</ul>'
 
-def strip(lang, path, C):
-    """The home page strip: twelve bands, one per study. The band under the pointer (or in focus) opens."""
+def ledger(lang, path, by_id):
+    """The home page list: every study as figure, question, answer and verdict, grouped by theme."""
     out = []
-    for r in C["research"]:
-        fig, cap = key_figure(r["id"], D)
-        out.append(f'<li><a class="band {panel(r["badge"])} {figure_size(fig)}" data-id="{r["id"]}" href="{link(lang, path, lang, f"research/{r["id"]}/")}">'
-                   f'<span class="b-title">{r["title"]}</span>'
-                   f'<span class="b-more"><span class="b-verdict">{BADGES[lang][r["badge"]]}</span><span class="b-chart" aria-hidden="true">{chart(r["id"], lang, D)}</span></span>'
-                   f'<span class="b-fig"><b>{fig}</b><span class="b-cap">{cap[0 if lang == "en" else 1]}</span></span></a></li>')
-    return f'<ul class="strip" aria-label="{UI[lang]["strip"]}">{"".join(out)}</ul>'
+    for name in THEMES:
+        rows = []
+        for rid in name[2]:
+            r = by_id[rid]; fig, cap = key_figure(rid, D); q, a, why = ANSWERS[lang][rid]
+            rows.append(f'<li><a class="row-s p-{r["badge"]} {figure_size(fig)}" data-id="{rid}" href="{link(lang, path, lang, f"research/{rid}/")}">'
+                        f'<span class="rs-fig"><b>{fig}</b><span>{cap[0 if lang == "en" else 1]}</span></span>'
+                        f'<span class="rs-q"><b>{q}</b><span>{r["title"]}</span></span><span class="rs-a"><b>{a}</b> {why}</span>'
+                        f'<span class="rs-v">{BADGES[lang][r["badge"]]}</span></a></li>')
+        out.append(f'<section class="led"><h3>{name[0 if lang == "en" else 1]}</h3><ul>{"".join(rows)}</ul></section>')
+    return f'<div class="ledger">{"".join(out)}</div>'
 
 def poster(lang, path, r):
-    fig, cap = key_figure(r["id"], D)
+    fig, cap = key_figure(r["id"], D); q, a, why = ANSWERS[lang][r["id"]]
     return (f'<a class="poster {panel(r["badge"])} {figure_size(fig)}" data-id="{r["id"]}" href="{link(lang, path, lang, f"research/{r["id"]}/")}">'
             f'<span class="ps-top"><span class="ps-verdict">{BADGES[lang][r["badge"]]}</span></span>'
-            f'<span class="ps-chart" aria-hidden="true">{chart(r["id"], lang, D)}</span>'
+            f'<span class="ps-chart draw" aria-hidden="true">{chart(r["id"], lang, D)}</span>'
             f'<span class="ps-fig" aria-hidden="true"><b>{fig}</b> <span>{cap[0 if lang == "en" else 1]}</span></span>'
-            f'<h3>{r["title"]}</h3><p class="sub">{r["sub"]}</p></a>')
+            f'<h3>{r["title"]}</h3><p class="ps-q">{q}</p><p class="ps-a"><b>{a}</b> {why}</p></a>')
 
 def wall(rid, lang):
     """What the block wall (assets/js/wall.js) builds behind a featured study: its data attributes and its labels.
@@ -198,8 +200,8 @@ def wall(rid, lang):
 
 def featured(lang, path, C, by_id):
     U = UI[lang]; out = []
-    for rid, q, a in U["feat"]:
-        r = by_id[rid]; attrs, labels = wall(rid, lang)
+    for rid in FEATURED:
+        q, a, _ = ANSWERS[lang][rid]; r = by_id[rid]; attrs, labels = wall(rid, lang)
         out.append(f'<section class="feat {panel(r["badge"])}" data-id="{rid}"{attrs}><div class="feat-in"><div class="feat-t"><h2>{q}</h2><p class="answer">{a}</p><p class="one">{r["one"]}</p>'
                    f'<a class="go" href="{link(lang, path, lang, f"research/{rid}/")}">{U["read"]}<span class="vh">: {r["title"]}</span> →</a></div>'
                    f'<div class="feat-c draw" role="img" aria-label="{attr(r["one"])}">{chart(rid, lang, D)}</div>{labels}</div></section>')
@@ -230,8 +232,10 @@ def legend(lang, C):
     L = C["badge_legend"]
     assert set(L) == set(BADGES[lang]), "badge legend must define every badge kind"
     n = {k: sum(1 for r in C["research"] if r["badge"] == k) for k in STATUS_ORDER}
-    items = "".join(f'<div class="p-{k}"><dt>{BADGES[lang][k]} <b>{n[k]}</b></dt><dd>{L[k]}</dd></div>' for k in STATUS_ORDER)
-    return f'<dl id="legend" class="legend" aria-label="{C["labels"]["legend"]}">{items}</dl>'
+    items = "".join(f'<div class="p-{k}"><dt><button type="button" data-verdict="{k}" aria-pressed="false">{BADGES[lang][k]} <b>{n[k]}</b></button></dt><dd>{L[k]}</dd></div>' for k in STATUS_ORDER)
+    U = UI[lang]
+    return (f'<dl id="legend" class="legend" aria-label="{C["labels"]["legend"]}">{items}</dl>'
+            f'<p class="showing" hidden><span role="status" data-unit="{U["shown"]}"></span> <button type="button" data-verdict="">{U["every"]}</button></p>')
 
 def pager(lang, path, C, rid):
     R, L = C["research"], C["labels"]
@@ -240,7 +244,7 @@ def pager(lang, path, C, rid):
     for j, side, label in ((i - 1, "prev", L["prev"]), (i + 1, "next", L["next"])):
         if 0 <= j < len(R):
             r = R[j]
-            out.append(f'<a class="pg {panel(r["badge"])}" rel="{side}" href="{link(lang, path, lang, f"research/{r["id"]}/")}"><span>{"← " + label if side == "prev" else label + " →"}</span><b>{r["title"]}</b></a>')
+            out.append(f'<a class="pg {panel(r["badge"])}" rel="{side}" href="{link(lang, path, lang, f"research/{r["id"]}/")}"><span>{"← " + label if side == "prev" else label + " →"}</span><b>{r["title"]}</b><span class="pg-q">{ANSWERS[lang][r["id"]][0]}</span></a>')
     return f'<nav class="pager" aria-label="{C["aria"]["pager"]}">{"".join(out)}</nav>'
 
 def casefile(C, r):
@@ -269,25 +273,25 @@ def build_site():
                 oss = (f'<section class="oss"><div class="oss-t"><h2>{U["oss"]}</h2><p>{CB["counts"]}</p><a class="go" href="{link(lang, path, lang, "projects/")}#contrib">{U["more_o"]} →</a></div>'
                        f'<ul class="prs">{pr_rows(C, shown)}</ul></section>')
                 body = (f'<canvas id="wall" aria-hidden="true"></canvas><main id="main" tabindex="-1"><section class="hero" data-wall="hero"><h1 class="brand"><span>AEVORIN</span></h1>'
-                        f'<div class="intro"><p class="lead">{U["lead"]}</p><div class="intro-r"><p class="ident"{en_attr}>{C["brand"]["identity"]}</p><p class="hint">{U["hint"]}</p></div></div></section>'
+                        f'<div class="intro"><p class="lead">{U["lead"]}</p><div class="intro-r"><p class="ident"{en_attr}>{C["brand"]["identity"]}</p><p class="hint">{U["hint"]} <button type="button" class="still" data-on="{U["still"][0]}" data-off="{U["still"][1]}">{U["still"][0]}</button></p></div></div></section>'
                         f'{featured(lang, path, C, by_id)}'
                         f'<section class="twelve"><div class="tw-head"><h2>{U["strip"]}</h2><div><p class="fine">{U["key_note"]}</p>'
-                        f'<a class="keylink" href="{link(lang, path, lang, "research/")}#legend">{key_list(lang, C)}</a></div></div>{strip(lang, path, C)}'
+                        f'<a class="keylink" href="{link(lang, path, lang, "research/")}#legend">{key_list(lang, C)}</a></div></div>{ledger(lang, path, by_id)}'
                         f'<p class="all"><a href="{link(lang, path, lang, "research/")}">{U["all_r"]} →</a></p></section>{kiln_section(lang, path, C)}{oss}</main>')
                 html_ = shell(lang, path, C, C["title"]["home"], body, home=True, desc=desc)
             elif path == "research/":
-                groups = "".join(f'<section class="theme"><h2>{t[0 if en else 1]}</h2><div class="posters">{"".join(poster(lang, path, by_id[i]) for i in t[2])}</div></section>' for t in THEMES)
+                groups = "".join(f'<section class="theme" id="{t[2][0]}-theme"><h2>{t[0 if en else 1]}</h2><div class="posters">{"".join(poster(lang, path, by_id[i]) for i in t[2])}</div></section>' for t in THEMES)
                 body = f'<main id="main" tabindex="-1">{inner_head(U["r_title"], U["r_lead"])}{legend(lang, C)}{groups}</main>'
                 html_ = shell(lang, path, C, C["title"]["research"], body, active="research/", desc=desc)
             elif path.startswith("research/"):
-                rid = path.split("/")[1]; r = by_id[rid]; DL = C["detail_labels"]; repo = REPO.get(rid)
+                rid = path.split("/")[1]; r = by_id[rid]; q, a, _ = ANSWERS[lang][rid]; theme = next(t for t in THEMES if rid in t[2]); DL = C["detail_labels"]; repo = REPO.get(rid)
                 rp = (f'<a href="{repo}" rel="noopener">{DL["repo"]} ↗</a>' if repo and PUBLIC.get(repo) else
                       f'<span>{DL["repo"]}: {"not public yet" if en else "공개 예정"}</span>' if repo else "")
                 prose, heads = render_blocks(C["pages"][rid])
                 toc = (f'<nav class="toc" aria-label="{L["contents"]}"><p>{L["contents"]}</p><ol>'
                        + "".join(f'<li><a href="#{hid}">{t}</a></li>' for hid, t in heads) + "</ol></nav>") if len(heads) >= 6 else ""
-                body = (f'<main id="main" tabindex="-1"><header class="study {panel(r["badge"])}"><div class="st-t"><a class="back" href="{link(lang, path, lang, "research/")}">← {DL["back"]}</a>'
-                        f'<h1>{r["title"]}</h1><p class="sub">{r["sub"]}</p><p class="result">{r["one"]}</p><p class="tags"><span>{BADGES[lang][r["badge"]]}</span>{pills(lang)}{rp}</p></div>'
+                body = (f'<main id="main" tabindex="-1"><header class="study {panel(r["badge"])}"><div class="st-t"><p class="crumb"><a class="back" href="{link(lang, path, lang, "research/")}">← {DL["back"]}</a><a class="back" href="{link(lang, path, lang, "research/")}#{theme[2][0]}-theme">{theme[0 if en else 1]}</a></p>'
+                        f'<h1>{r["title"]}</h1><p class="sub">{r["sub"]}</p><p class="ask">{q}</p><p class="result"><b>{a}</b> {r["one"]}</p><p class="tags"><span>{BADGES[lang][r["badge"]]}</span>{pills(lang)}{rp}</p></div>'
                         f'<div class="st-c draw" role="img" aria-label="{attr(r["one"])}">{chart(rid, lang, D)}</div></header>'
                         f'{casefile(C, r)}<div class="read{"" if toc else " solo"}">{toc}<article class="prose">{prose}</article></div>{pager(lang, path, C, rid)}</main>')
                 html_ = shell(lang, path, C, f'{r["title"]} — {r["sub"]}', body, active="research/", desc=r["one"], og_type="article")

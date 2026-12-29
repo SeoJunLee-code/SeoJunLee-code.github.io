@@ -2,12 +2,16 @@
 (function () {
   // 1. Charts draw themselves when they come into view.
   var charts = document.querySelectorAll('.draw,.led,.feat');
+  function watch() {
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
     }, { threshold: 0.12 });
     charts.forEach(function (c) { io.observe(c); });
   } else charts.forEach(function (c) { c.classList.add('in'); });
+  }
+  // A page made ready in advance waits until it is really opened, so nothing plays unseen.
+  if (document.prerendering) document.addEventListener('prerenderingchange', watch, { once: true }); else watch();
 
   // 2. The Kiln still becomes the live engine on click; the thumbnails choose the scene.
   document.querySelectorAll('.stage').forEach(function (stage) {

@@ -249,6 +249,13 @@ data["newlang"] = {
   "authoring": {"runs": 180, "per_language": 60, "tasks": 20, "seconds": {"new": 5.8, "python": 6.5, "rust": 5.2}},
   "budget": {"valid": 10, "rejected": 8, "limit": 3, "library_runs": 80, "overhead_mib": 4, "vs_expert": [1.42, 1.51], "vs_expert_cached": 2.05, "vs_plain": 0.66}, "spike": {"lines": 1225, "tests": 26},
 }
+data["site_speed"] = {
+  "source": "this site before and after the 2026-12-29 speed work; home page, medians of five loads in headless Chromium (software graphics), 390 px wide, 1.6 Mbit/s, 150 ms latency, CPU slowed four times, gzip over HTTP/2",
+  "triangles": [774880, 377316], "blocks": 38744,  # per frame at 1440 x 900: before, and the largest of three places after
+  "ko": {"text_shown_s": [3.2, 2.3], "first_paint_s": [1.2, 0.9], "longest_task_ms": [584, 305]},
+  "en": {"kb": [140, 57], "font_kb": [111, 25], "first_paint_s": [0.9, 0.7]},
+  "idle_fps": [60, 30], "opening_s": [3.0, 1.9],
+}
 out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 print("wrote", out)
 for c in conds: print(c["dataset"], c["model"], c["backfire"], c["ci"], c["n_nondegenerate"], "gap", c["gap"], c["gap_ci"], "cap", c["cap_share"])

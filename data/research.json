@@ -1609,5 +1609,49 @@
    "lines": 1225,
    "tests": 26
   }
+ },
+ "site_speed": {
+  "source": "this site before and after the 2026-12-29 speed work; home page, medians of five loads in headless Chromium (software graphics), 390 px wide, 1.6 Mbit/s, 150 ms latency, CPU slowed four times, gzip over HTTP/2",
+  "triangles": [
+   774880,
+   377316
+  ],
+  "blocks": 38744,
+  "ko": {
+   "text_shown_s": [
+    3.2,
+    2.3
+   ],
+   "first_paint_s": [
+    1.2,
+    0.9
+   ],
+   "longest_task_ms": [
+    584,
+    305
+   ]
+  },
+  "en": {
+   "kb": [
+    140,
+    57
+   ],
+   "font_kb": [
+    111,
+    25
+   ],
+   "first_paint_s": [
+    0.9,
+    0.7
+   ]
+  },
+  "idle_fps": [
+   60,
+   30
+  ],
+  "opening_s": [
+   3.0,
+   1.9
+  ]
  }
 }

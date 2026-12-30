@@ -9,7 +9,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from content import build as build_content, BADGES  # noqa: E402
 from charts import chart, key_figure  # noqa: E402
-from openstudies import OIDS, REPOS as OPEN_REPOS, SUP, T as OPEN_T, open_list, open_page, support_page  # noqa: E402
+from join import JOIN, join_page  # noqa: E402
+from openstudies import OIDS, S as SUPPORT, REPOS as OPEN_REPOS, SUP, T as OPEN_T, open_list, open_page, support_page  # noqa: E402
 
 D = json.load(open(ROOT / "data/research.json", encoding="utf-8"))
 LANGS = ("en", "ko")
@@ -20,7 +21,7 @@ THEMES = (("Using language models", "언어모델 쓰기", ("h1", "context-compa
           ("Memory, creativity, responsibility", "기억, 창의성, 책임", ("ai-forgetting-review", "ai-creativity", "ai-responsibility")),
           ("Systems and signals", "시스템과 신호", ("algorithm-innovation", "apts-x", "anc-fxapa")))
 RIDS = tuple(i for t in THEMES for i in t[2])
-PAGES = ["", "research/", "projects/", "evidence/", "about/", "support/"] + [f"research/{i}/" for i in RIDS] + [f"open/{i}/" for i in OIDS]
+PAGES = ["", "research/", "projects/", "evidence/", "about/", "support/", "join/"] + [f"research/{i}/" for i in RIDS] + [f"open/{i}/" for i in OIDS]
 MOVED = {"contact/": "about/#contact"}  # old address -> new place; a small redirect page keeps old links working
 STATUS_ORDER = ("refuted", "mixed", "partial", "exploratory", "progress", "prototype")
 REPO = {"llm-internal-computing": "https://github.com/SeoJunLee-code/llm-internal-computing",
@@ -288,6 +289,9 @@ def build_site():
             elif path == "support/":
                 body = support_page(lang, lambda p: link(lang, path, lang, p), GITHUB, C["projects"]["items"][0], attr, rel(page_dir(lang, path), ROOT / "assets", trailing=False))
                 html_ = shell(lang, path, C, SUP[lang]["title"], body, active="support/", desc=SUP[lang]["lead"])
+            elif path == "join/":
+                body = join_page(lang, lambda p: link(lang, path, lang, p), attr, PUBLIC, rel(page_dir(lang, path), ROOT / "assets", trailing=False), C["projects"]["items"][0]["demo"], SUPPORT["contact"]["url"])
+                html_ = shell(lang, path, C, JOIN[lang]["title"], body, active="support/", desc=JOIN[lang]["lead"])
             elif path.startswith("research/"):
                 rid = path.split("/")[1]; r = by_id[rid]; DL = C["detail_labels"]; repo = REPO.get(rid)
                 rp = (f'<a href="{repo}" rel="noopener">{DL["repo"]} ↗</a>' if repo and PUBLIC.get(repo) else

@@ -259,7 +259,7 @@ SUP = {
    caps=("한 명이 한 칸을 채웁니다.", "{g}칸이 차면 다음 주제를 투표로 정합니다.", "고른 연구를 시작합니다."), cand=("후보 가", "후보 나", "후보 다"), ex="예시",
    goal_p="월 {a}씩 {g}명이면 월 {won}입니다. 여기까지가 최소 목표이고 상한은 없습니다.", now="{d} 기준 {n}명",
    opt_p="후원자는 투표에 참여하고 결과를 먼저 읽을 수 있습니다. 원하면 명단에 이름도 싣습니다. 관심 있는 분만 연락처를 남겨 주세요.", opt_a="연락처 남기기", opt_w="연락 창구는 곧 엽니다.",
-   use_h="돈은 이렇게 씁니다", use="AI 에이전트가 코드를 쓰고, 실험을 돌리고, 결과를 다시 확인하는 데 듭니다. Kiln 후원금과는 섞지 않습니다.", gift="공개한 연구와 코드는 후원하지 않아도 모두 볼 수 있습니다.",
+   use_h="돈은 이렇게 씁니다", use="AI 에이전트가 코드를 쓰고, 실험을 돌리고, 결과를 다시 확인하는 데 듭니다. Kiln 후원금과는 섞지 않습니다.", join="돈 대신 GPU나 AI로 도울 수도 있습니다.", join_a="함께 실험하기", gift="공개한 연구와 코드는 후원하지 않아도 모두 볼 수 있습니다.",
    rest_h="1월 16일부터 저는 쉽니다", rest_p="쉬는 동안에도 후원금으로 에이전트를 계속 돌립니다.", on_h="계속", on="하던 실험, 다시 재기, 결과 기록", off_h="멈춤", off="새 주제 정하기, 결과 공개, 투표, 답장",
    k_h="Kiln에 불꽃을 보태 주세요", k_sub="AI가 첫 사용자인 게임 엔진입니다. AI가 글로 게임을 쓰면 바로 돌려 보고 틀린 곳을 알려 줍니다.",
    k_goal="목표는 {g}명, 불꽃 {f}개({w})입니다. 연구 후원과는 따로 모읍니다.", k_pick="불꽃 하나에 {s}", k_out="불꽃 {n}개, {w}", less="불꽃 하나 빼기", more="불꽃 하나 더하기", k_art="벽돌 구멍 {g}개 가운데 {n}개에 불이 켜진 가마. 아궁이에서 블록 불꽃이 탑니다.",
@@ -273,7 +273,7 @@ SUP = {
    caps=("One person fills one block.", "At {g} blocks, sponsors vote on the next topic.", "The chosen study begins."), cand=("Topic A", "Topic B", "Topic C"), ex="Example",
    goal_p="{g} people at {a} a month make {won}. That is the minimum goal; there is no upper limit.", now="{n} as of {d}",
    opt_p="Sponsors can vote and read results first, and be listed by name if they like. Leave a contact only if you want any of that.", opt_a="Leave a contact", opt_w="The contact form opens soon.",
-   use_h="Where the money goes", use="It pays for AI agents that write the code, run the experiments and check the results again. It is never mixed with Kiln money.", gift="Published research and code stay open to everyone, sponsor or not.",
+   use_h="Where the money goes", use="It pays for AI agents that write the code, run the experiments and check the results again. It is never mixed with Kiln money.", join="You can also help with a GPU or an AI agent instead of money.", join_a="Join in", gift="Published research and code stay open to everyone, sponsor or not.",
    rest_h="From January 16 I take a break", rest_p="Sponsor money keeps the agents running while I am away.", on_h="Continues", on="current experiments, re-measuring, notes on results", off_h="Pauses", off="new topics, publishing, votes, replies",
    k_h="Add a flame to Kiln", k_sub="A game engine whose first user is an AI. The AI writes a game as text; Kiln runs it at once and says what is wrong.",
    k_goal="The goal is {g} people and {f} flames ({w}), kept apart from the research money.", k_pick="{s} a flame", k_out="{n} × flame, {w}", less="One flame fewer", more="One flame more", k_art="A kiln with {n} of {g} holes lit and block flames burning in its mouth.",
@@ -305,7 +305,7 @@ def support_page(lang, href, github, kiln, attr, assets):
     return (f'<main id="main" tabindex="-1" class="sup"><header class="sh"><div><h1>{c["h1"]}</h1><p class="say">{c["lead"]}</p><p>{c["ease"]}</p></div>'
             f'<section class="pay" id="how"><fieldset class="opts"><legend class="vh">{c["how_h"]}</legend>{opts}</fieldset>{account(c, A["research"], c["acc"], won(a, lang))}<p class="fine">{c["auto"]} {c["kr"]}</p></section></header>'
             f'<section class="oh vote g-red" data-stagehost><div class="oh-t"><h2>{f(c["vote_h"])}</h2><p>{f(c["goal_p"])}{" " + f(c["now"]) if n else ""}</p><p>{c["opt_p"]} {leave}</p></div><div class="oh-f">{fig}{ctl}</div>{beats}</section>'
-            f'<section class="use"><div><h2>{c["use_h"]}</h2><p>{c["use"]}</p><p>{c["gift"]}</p></div><div><h2>{c["rest_h"]}</h2><p>{c["rest_p"]}</p><dl><dt>{c["on_h"]}</dt><dd>{c["on"]}</dd><dt>{c["off_h"]}</dt><dd>{c["off"]}</dd></dl></div></section>'
+            f'<section class="use"><div><h2>{c["use_h"]}</h2><p>{c["use"]}</p><p>{c["gift"]}</p><p>{c["join"]} <a href="{href("join/")}">{c["join_a"]}</a></p></div><div><h2>{c["rest_h"]}</h2><p>{c["rest_p"]}</p><dl><dt>{c["on_h"]}</dt><dd>{c["on"]}</dd><dt>{c["off_h"]}</dt><dd>{c["off"]}</dd></dl></div></section>'
             f'<section class="kn" id="kiln" data-stagehost><div class="mo" role="img" aria-label="{attr(f(c["k_art"], kv))}" data-ground="night" data-scene="{html.escape(json.dumps(kd), quote=True)}"><noscript><img src="{assets}/img/open/kiln.webp" alt="" width="600" height="560"></noscript></div>'
             f'<div class="kn-t"><h2>{c["k_h"]}</h2><p class="say">{c["k_sub"]}</p><div class="sparks" data-won="{K["spark_won"]}" data-out="{attr(c["k_out"])}" data-lang="{lang}"><p>{f(c["k_pick"], kv)}</p><div class="sp-row" hidden><button type="button" data-d="-1" aria-label="{c["less"]}">−</button><output aria-live="polite">{c["k_out"].format(n=1, w=won(K["spark_won"], lang))}</output><button type="button" data-d="1" aria-label="{c["more"]}">+</button></div></div>'
             f'{account(c, A["kiln"], c["kacc"], won(K["spark_won"], lang), "k", "h3")}<p>{f(c["k_goal"], kv)}</p></div>'

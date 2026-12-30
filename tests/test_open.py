@@ -8,6 +8,7 @@ O = json.load(open(ROOT / "data/open.json", encoding="utf-8"))
 S = json.load(open(ROOT / "data/support.json", encoding="utf-8"))
 SRC = pathlib.Path(os.environ.get("OPEN_SOURCES", ROOT.parent))
 PAGES = {(l, i): ROOT / ("ko" if l == "ko" else "") / "open" / i / "index.html" for l in ("en", "ko") for i in O["studies"]}
+JOIN = {l: ROOT / ("ko" if l == "ko" else "") / "join/index.html" for l in ("en", "ko")}
 SUPPORT = {l: ROOT / ("ko" if l == "ko" else "") / "support/index.html" for l in ("en", "ko")}
 ARXIV = r"arXiv (\d{4}\.\d{5})"
 # Digits that are names, not results.
@@ -66,7 +67,7 @@ class OpenStudies(unittest.TestCase):
 
     def test_forbidden_claims(self):
         bad = r"세계 최초|미해결|0\.66|3\.4\s?%|8\.9|world'?s first|first in the world|first ever|unsolved|open problem|이서준|서준"
-        for p in [*PAGES.values(), *SUPPORT.values(), ROOT / "research/index.html", ROOT / "ko/research/index.html"]:
+        for p in [*PAGES.values(), *SUPPORT.values(), *JOIN.values(), ROOT / "research/index.html", ROOT / "ko/research/index.html"]:
             self.assertIsNone(re.search(bad, main_text(p), re.I), p)
 
     def test_study_a_wording(self):
@@ -86,6 +87,16 @@ class OpenStudies(unittest.TestCase):
             full = [a for a in S["accounts"].values() if all(a.values())]
             self.assertEqual(h.count('class="acc off'), 2 - len(full)); self.assertEqual(h.count('class="acc-n"'), len(full))
             self.assertLessEqual(shown, {a["number"] for a in full}, "an account number that is not in data/support.json")
+
+    def test_join_page(self):
+        """The two numbers have a source, nobody is asked for a login, and closed repositories are not linked."""
+        public = json.load(open(ROOT / "tools/public_repos.json", encoding="utf-8")); ask = {"ko": "API 키는 보내지 마세요", "en": "Never send a password or an API key"}
+        for l, p in JOIN.items():
+            h, t = p.read_text(encoding="utf-8"), main_text(p)
+            self.assertIn(ask[l], t); self.assertRegex(t, "40[~–]150")
+            for u, is_open in public.items():
+                if not is_open: self.assertNotIn(f'href="{u}', h)
+            self.assertIn('join/"', SUPPORT[l].read_text(encoding="utf-8")); self.assertTrue((ROOT / f"assets/img/open/join-{l}.webp").exists())
 
     def test_scenes(self):
         """No result and no copy in the script; every number in a scene's data has a source; every still exists."""

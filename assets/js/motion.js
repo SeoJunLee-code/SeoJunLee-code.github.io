@@ -249,6 +249,24 @@
     p.tag(L.example, P(t, .4, .8) * (1 - off), 0);
   } };
 
+  // Helpers: three machines run the same experiment; equal results stack up white, the odd one stays coral.
+  S.join = { dur: 11, beats: [0, 4.2, 7.4], draw: function (p, t, D) {
+    var X = [40, 222, 404], W = 156, i, r, c, L = D.labels.dev, g = p.g;
+    for (r = 0; r < 3; r++) for (c = 0; c < 3; c++) p.hole(X[c], 206 - r * 74, W - 8, 66, 1);
+    // phone, computer, graphics card
+    p.b(X[0] + 46, 366, 62, 116, 20, 'ink'); p.b(X[1] + 8, 366, 138, 92, 20, 'ink'); p.b(X[1] - 4, 464, 162, 18, 24, 'white'); p.b(X[2], 388, 156, 94, 30, 'ink'); p.flush();
+    for (r = 0; r < 3; r++) for (c = 0; c < 3; c++) {
+      var s = .7 + r * 2.9 + c * .22, u = P(t, s + .7, s + 1.7, land), odd = r === 2 && c === 1, w = lerp(40, W - 14, u), h = lerp(40, 60, u);
+      if (t > s) p.b(lerp(X[c] + 57, X[c] + 3, u), lerp(400, 209 - r * 74, u) - Math.sin(Math.PI * clamp((t - s - .7) / 1)) * 30, w, h, 20 + (odd ? P(t, 9.2, 9.9, land) * 26 : 0), odd ? 'coral' : 'white', { a: clamp((t - s) * 4), z: 5 });
+    }
+    p.flush();
+    var spin = Math.min(t, 7.6) * 3.2, busy = function (c) { for (var r = 0; r < 3; r++) { var s = .7 + r * 2.9 + c * .22; if (t > s - .7 && t < s + .7) return 1; } return 0; };
+    g.fillStyle = busy(0) ? '#9bd4ff' : '#2b3048'; g.fillRect(X[0] + 41, 361, 40, 76); g.fillStyle = busy(1) ? '#9bd4ff' : '#2b3048'; g.fillRect(X[1] + 5, 363, 114, 68);
+    for (i = 0; i < 2; i++) { var fx = X[2] + 24 + i * 72, fy = 412; g.fillStyle = busy(2) ? '#9bd4ff' : '#2b3048'; g.beginPath(); g.arc(fx, fy, 29, 0, 7); g.fill(); for (c = 0; c < 4; c++) p.line(fx, fy, fx + Math.cos(spin + c * Math.PI / 2) * 25, fy + Math.sin(spin + c * Math.PI / 2) * 25, '#0d0f1e', 7); }
+    for (i = 0; i < 3; i++) p.t(L[i], X[i] + W / 2, 530, { al: 'center', w: 850, s: 26 });
+    p.tag(D.labels.example, P(t, .2, .6), 0);
+  } };
+
   // 8. The kiln: a hundred holes round the mouth, one lit per sponsor; flames are blocks too. It runs in a loop.
   var bricks = [], mouth = function (c, r) { return c >= 3 && c < 11 && r >= 5; };
   for (var r = 9; r >= 0; r--) for (var c = 0; c < 14; c++) if (!mouth(c, r)) bricks.push([c, r]);

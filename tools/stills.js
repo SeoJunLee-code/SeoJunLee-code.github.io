@@ -9,7 +9,7 @@ const srv = http.createServer((q, r) => {
 }).listen(0, async () => {
   fs.mkdirSync(out, { recursive: true });
   const ids = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'data/open.json'))).studies), b = await chromium.launch(), base = `http://localhost:${srv.address().port}`;
-  const jobs = [...ids.flatMap(i => [[`/open/${i}/`, i, 'en'], [`/ko/open/${i}/`, i, 'ko']]), ['/support/', 'support', 'en'], ['/ko/support/', 'support', 'ko']];
+  const jobs = [...ids.flatMap(i => [[`/open/${i}/`, i, 'en'], [`/ko/open/${i}/`, i, 'ko']]), ['/support/', 'support', 'en'], ['/ko/support/', 'support', 'ko'], ['/join/', 'join', 'en'], ['/ko/join/', 'join', 'ko']];
   for (const [url, id, lang] of jobs) {
     const p = await b.newPage({ reducedMotion: 'reduce' }); await p.goto(base + url); await p.evaluate(() => document.fonts.ready);
     const shots = await p.evaluate(({ id, lang }) => {
@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => {
         return c.toDataURL('image/webp', .82).split(',')[1];
       };
       const all = [...document.querySelectorAll('.mo')], r = { [`${id}-${lang}`]: save(all[0], all[0].dataset.ground, false, null, 1.6) };
-      if (lang === 'ko' && id !== 'support') r[id] = save(all[0], 'paper', true, all[0].dataset.ground === 'red' ? { white: 'red' } : { white: 'blue', coral: 'red' }, 1);
+      if (lang === 'ko' && id !== 'support' && id !== 'join') r[id] = save(all[0], 'paper', true, all[0].dataset.ground === 'red' ? { white: 'red' } : { white: 'blue', coral: 'red' }, 1);
       if (lang === 'ko' && all[1]) r.kiln = save(all[1], 'night', false, null, 1.6);
       return r;
     }, { id, lang });

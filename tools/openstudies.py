@@ -15,11 +15,11 @@ REPOS = {"h1": GH + "h1-majority-vote-backfire", "rom-weights": GH + "rom-weight
 HEADS = {"en": ("Asked", "Did", "Found", "Earlier work", "Reproduce"), "ko": ("물은 것", "한 일", "나온 것", "겹치는 앞선 연구", "재현 방법")}
 T = {
     "en": dict(section="Six studies to read first", held="What held", short="What fell short", back="All research", copy="Copy", copied="Copied", repo="Repository", soon="The repository is being prepared. The command works once it is public.",
-               run="Run this from the top folder of the repository.", older="Twelve earlier studies", older_lead="Grouped into four themes. The picture on each poster is that study's own data.",
+               run="Run this from the top folder of the repository.", older="All sixteen studies", older_lead="The longer write-ups, in five themes, including the six above. Colour is the verdict and the picture is the study's own data. Pick a verdict to see only those studies.",
                cta="Want to see the next one?", cta_p="Sponsor money runs the AI agents that do experiments like this.", cta_a="Sponsor from ₩10,000 a month", more="Longer page on this study", next="Next study",
                play="Play", pause="Pause", again="Play again", steps="Steps of the animation"),
     "ko": dict(section="먼저 읽어 볼 연구 여섯 건", held="성과", short="못 미친 점", back="연구 목록", copy="복사", copied="복사했습니다", repo="저장소", soon="저장소는 공개를 준비하고 있습니다. 공개하면 이 명령을 바로 돌려 볼 수 있습니다.",
-               run="저장소 맨 위 폴더에서 실행합니다.", older="이전 연구 열두 건", older_lead="네 주제로 묶었습니다. 포스터의 그림은 그 연구의 실제 데이터입니다.",
+               run="저장소 맨 위 폴더에서 실행합니다.", older="연구 16건 전체", older_lead="위 여섯 건을 포함해 더 긴 글을 다섯 주제로 묶었습니다. 색은 판정이고, 그림은 그 연구의 실제 데이터입니다. 판정을 누르면 해당 연구만 볼 수 있습니다.",
                cta="다음 실험도 보고 싶으신가요?", cta_p="후원금은 이런 실험을 하는 AI 에이전트를 돌리는 데 씁니다.", cta_a="월 1만 원으로 후원하기", more="이 연구를 더 자세히 보기", next="다음 연구",
                play="재생", pause="멈춤", again="다시 보기", steps="움직이는 그림의 순서"),
 }
@@ -144,7 +144,8 @@ COPY = {
    prior=["원 논문(arXiv 2511.07384)의 표에 이 맞바꿈이 이미 나옵니다. {fix4}번이면 {p4}, {fix8}번이면 {p8}를 맞힙니다. 완벽하게 고르는 경우를 가정한 연구도 토큰 단위(arXiv 2511.08577)와 요청 단위(arXiv 2610.15218)로 이미 있습니다."],
    repro="저장된 답을 파이썬만으로 다시 셉니다. GPU는 필요 없습니다.")),
 }
-DETAIL = {"h1": "research/h1/"}  # a longer page about the same study
+DETAIL = {"h1": "research/h1/", "new-language": "research/newlang/", "concept-engine": "research/ai-creativity/", "rom-weights": "research/rom-weight/",
+          "ai-found-algorithms": "research/ai-found-algorithms/", "recurrent-depth": "research/recurrent-depth/"}  # a longer page about the same study
 
 
 def shown(rid): return {k: v["show"] for k, v in (O["kiln"] if rid == "kiln" else O["studies"][rid])["numbers"].items()}

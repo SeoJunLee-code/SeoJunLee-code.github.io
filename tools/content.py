@@ -3,6 +3,7 @@
 except labels. Blocks: ("h2",t) ("p",t) ("ul",[..]) ("table",head,rows) ("note",t,kind) ("kv",[(k,v)])."""
 
 import json, pathlib
+import studies_dec
 from casefile import rows as case_rows, evidence_page, STEPS, LABELS as CASE_LABELS
 CONTRIB = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data/contrib.json").read_text(encoding="utf-8"))
 
@@ -160,9 +161,11 @@ def build(lang, D):
                else f"사전등록한 핵심 가설은 기각됐고, 흔히 쓰는 비판·개선 루프는 핵심 유지도를 {cx2['expand']['retention']:.2f}에서 {cx2['refine']['retention']:.2f}로 떨어뜨렸습니다."),
           blurb="2,240 ideas scored by two LLM judges; one human rater checked 72 of them." if en else "아이디어 2,240개를 LLM 심사 모델 2개가 채점했고, 사람 평가자 한 명이 그중 72개를 확인했습니다."),
     ] + R
+    dec_cards, dec_pages, dec_case = studies_dec.build(lang, D, T)
+    R += dec_cards
     C["research"] = R
-    C["research_intro"] = ("Twelve studies in four themes. Each page states what was measured, what failed, and what was not checked." if en
-                           else "연구 12건을 네 주제로 묶었습니다. 각 페이지에는 무엇을 측정했는지, 무엇이 실패했는지, 무엇을 확인하지 않았는지 적었습니다.")
+    C["research_intro"] = ("Sixteen studies in five themes. Each page states what was measured, what failed, and what was not checked." if en
+                           else "연구 16건을 다섯 주제로 묶었습니다. 각 페이지에는 무엇을 측정했는지, 무엇이 실패했는지, 무엇을 확인하지 않았는지 적었습니다.")
     C["home_research_lead"] = ("We explore fundamental questions in AI, from retrieval and majority voting to memory, creativity and what models represent inside. Every page states what failed and what was not checked." if en
                                else "검색과 다수결에서 기억, 창의성, 모델의 내부 표현까지 AI의 근본적인 질문을 다룹니다. 모든 페이지에는 실패한 것과 확인하지 않은 것도 함께 적었습니다.")
 
@@ -171,7 +174,7 @@ def build(lang, D):
         return [("h2", "Roles and AI use" if en else "역할과 AI 활용"),
                 ("p", extra_en if en else extra_ko)]
 
-    pages = {}
+    pages = dict(dec_pages)
 
     # ------------------------------------------------------------------ KORE
     pages["kore"] = [
@@ -647,6 +650,7 @@ def build(lang, D):
              ["평가자가 한 명이라 평가자 간 일치도는 없습니다. 평가자는 연구를 의뢰한 사람이고 보고서의 예시 아이디어를 본 적이 있지만, 조건은 가려져 있었습니다",
               "평가자는 다른 AI가 만든 한국어 요약을 읽었고, 아이디어는 표현이 바뀌고 순서도 달랐습니다(대응 관계는 내용으로 복원해 일대일로 확인했습니다). 번역으로 인한 왜곡은 통제하지 못했습니다",
               "과제마다 짧은 아이디어와 긴 제안이 섞여 있어 둘을 구분할 수 있었습니다. 조건당 아이디어 16개, 발전 방식당 8개이며, 핵심 유지도와 집합 수준 다양성은 사람이 평가하지 않았습니다"])),
+     *studies_dec.engine_blocks(lang, D, T),
      ("h2", "Limitations" if en else "한계"),
      ("ul", (["The judges are LLMs of the same family as the generator, and earlier work reports that LLM judgments of novelty agree only weakly with experts. Most results are “as judged by the models”; one human rater is too few to validate them",
               "A single generator model and 8 tasks; the experiment-3 design had 12 generations and 6 were run; experiment 2 had 24 of the 40 designed seeds",
@@ -961,7 +965,7 @@ def build(lang, D):
         repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기",
         record_head="Engineering record" if en else "엔지니어링 기록",
         record=kiln_record(lang, K)))
-    C["case"] = case_rows(lang, D)
+    C["case"] = {**case_rows(lang, D), **dec_case}
     C["case_steps"] = STEPS[lang]
     C["case_labels"] = CASE_LABELS[lang]
     C["evidence"] = evidence_page(lang, C)

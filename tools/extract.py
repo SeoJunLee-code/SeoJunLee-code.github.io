@@ -205,6 +205,50 @@ data["aptsx"] = {
   "coverage_after_shift": {"fixed_2x": 49.87, "rolling_conformal_90": 88.79, "aci_90": 89.83},
   "resets_per_seed": 0.625, "seeds_no_reset": 3, "zero_delay_from": 61.8, "zero_delay_to": 76.5, "tests": 35,
 }
+# ---------------------------------------------------------------- studies added 2026-12-29 (read from their own repositories)
+data["creativity"]["engine"] = {
+  "source": "ai-creativity-research-2026 REPORT_ENGINE.md, FREEZE.md (read 2026-12-29)",
+  "verified": "verify_concepts.py re-checked all 28 stored runs and analyze_engine.py reproduced the table on 2026-12-29; no new model calls",
+  "beyond_controls": [234, 282], "worlds_with_gain": 4, "worlds_done": 6, "worlds_planned": 11,
+  "rows": [["open1", 100, 1, 64, 100, 50, "0 / 0"], ["open2", 100, 97, 97, 97, 97, "0 / 3"], ["h1", 100, 0, 82, 82, 82, "82 / 100"],
+           ["h4", 100, 0, 99, 99, 9, "87 / 88"], ["h5", 57, 0, 49, 47, 48, "44 / 52"], ["h6", 42, 0, 21, 18, 19, "21 / 42"]],  # [problem, pairs, wide, solo, loop, library, beyond every control]
+  "mean_pct": {"wide": 16, "solo": 80, "loop": 84, "library": 61}, "p_library_vs_wide": 0.062, "library_built_on_earlier": [0, 9],
+}
+data["rom"] = {
+  "source": "rom-weight-llm-accelerator README.md, PROVENANCE.md (read 2026-12-29)",
+  "verified": "figures copied by hand from the README tables; the circuit simulations and layouts were not re-run for this site",
+  "goal": 2, "model": "Pythia-160M", "process": "sky130",
+  "rivals": [[1.2, 1.7, 0.8, 1.4], [1.3, 2.2, 0.9, 1.5], [1.3, 2.4, 1.0, 2.1], [1.7, 3.3, 1.2, 2.6], [2.47, 7.89, 1.86, 6.85], [3.2, 5.9, 2.5, 5.0], [4.33, 10.99, 3.82, 9.90]],  # [lo, hi, lo, hi with a rival that compresses its weights], strongest rival first
+  "perplexity_pct": {"vs_int8": [17.7, 1.2], "vs_full": [27.8, 2.4], "vs_full_kv4": [29.2, 2.4]},
+  "layout": {"w512_tiles": 4, "w2048_miss_ns": 0.17, "w2048_fixed_ns": 4.03, "w2048_fixed_dense_ns": 3.98, "w2048_outputs": 2112, "wire_cap_underestimate": 2.7, "slew_left": [1500, 1850]},
+  "char_model": {"bits": 2775, "symbols": 27, "nj": 3.72, "nj_other": 3.28, "area": [0.86, 1.07], "energy": [0.09, 0.18], "checked_chars": 1000},
+  "yoloc": {"arxiv": "2206.00379", "resnet": 4.8, "yolo": 14.8, "multi_chip_pct": 2}, "results": {"made": 20, "reproduced": 14},
+}
+data["depth"] = {
+  "source": "recurrent-depth-oracle README.md, c_depth/PREREG.md, c_depth/check/REPORT.md (read 2026-12-29)",
+  "verified": "recount.py and analyze.py re-run on the stored per-problem outputs on 2026-12-29; the model was not run again",
+  "problems": 1319, "seeds": 3, "bar_pct": 40, "saved_pct": 43.2, "ci": [41.4, 45.0], "layer_saved_pct": 37.0,
+  "accuracy": {"1": 16.91, "2": 36.80, "4": 46.37, "8": 48.27, "16": 47.89}, "paper": {"1": 18.0, "2": 36.2, "4": 46.6, "8": 48.4, "16": 48.7},
+  "fixed4": {"saved_pct": 50, "accuracy_drop": 1.90}, "other_example": {"saved_pct": 40.0, "same_depth_pct": 41.8, "chance_pct": 28.3, "accuracy_drop": 10.77},
+  "string_match_pct": 36.3, "right_then_wrong_pct": 18.3, "reference": {"4": 24.4, "16": 65.0},
+}
+data["found"] = {
+  "source": "ai-found-algorithms-remeasured README.md, docs/B_FREEZE.md (read 2026-12-29)",
+  "verified": "crossover size, placement tables, cache tables and the matrix-product bounds re-tabulated from stored raw results on 2026-12-29; the measurements were not repeated",
+  "bar_pct": 10, "results": {"made": 8, "reproduced": 4},
+  "scheduling": {"crossover_jobs": 3244732, "checked_cases": 7300, "cpsat": [15, 15], "impl": [10, 15], "jobs": 200, "limit_s": 60},
+  "placement": {"rows": [["balanced", 14318, 14337], ["first_fit", 15276, 15300], ["ai_score", 18914, 18994]], "extra_pct": 32.6, "ci": [25.5, 39.7], "extra_pct_first": 32.2, "google_gain_pct": 0.7},
+  "cache": {"llm_scores": [-3.12, -4.21, -2.10], "llm_blind": [-4.30, -5.45, -3.16], "random_1": [-0.76, -1.41, -0.16], "random_2": [-2.77, -4.06, -1.31]},
+  "xxt": [[2048, -16.0, -17.1], [4096, -14.6, -12.3], [6144, -8.3, -5.6], [12288, -9.8, -7.3]],  # [n, RXTX, flip-141] against dsyrk in %, second measurement
+}
+data["newlang"] = {
+  "source": "newlang-feasibility-2026 FREEZE.md, experiments/RESULTS.md, experiments/exp4-memory-budget/RESULTS.md and REVIEW.md (read 2026-12-29)",
+  "verified": "safety-cost and authoring tables re-tabulated from stored measurements on 2026-12-29; the memory-budget experiment was read, not re-run",
+  "kernels": 14, "measurements": 1260, "stop_pct": 5, "safety": {"registered": [-3.4, -4.7, -2.3], "fixed_4k": [2.6, 1.9, 3.1], "fixed_2m": [3.5, 2.5, 4.5]},
+  "bfs_pct": [18.0, 19.5, 21.6], "index_only_pct": [16.5, 20.6], "gather_pct": [27, 77],
+  "authoring": {"runs": 180, "per_language": 60, "tasks": 20, "seconds": {"new": 5.8, "python": 6.5, "rust": 5.2}},
+  "budget": {"valid": 10, "rejected": 8, "limit": 3, "library_runs": 80, "overhead_mib": 4, "vs_expert": [1.42, 1.51], "vs_expert_cached": 2.05, "vs_plain": 0.66}, "spike": {"lines": 1225, "tests": 26},
+}
 out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 print("wrote", out)
 for c in conds: print(c["dataset"], c["model"], c["backfire"], c["ci"], c["n_nondegenerate"], "gap", c["gap"], c["gap_ci"], "cap", c["cap_share"])

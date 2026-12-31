@@ -215,12 +215,12 @@ data["creativity"]["engine"] = {
   "mean_pct": {"wide": 16, "solo": 80, "loop": 84, "library": 61}, "p_library_vs_wide": 0.062, "library_built_on_earlier": [0, 9],
 }
 data["rom"] = {
-  "source": "rom-weight-llm-accelerator README.md, PROVENANCE.md (read 2026-12-29)",
+  "source": "rom-weight-llm-accelerator README.md, PROVENANCE.md (read 2026-12-31)",
   "verified": "figures copied by hand from the README tables; the circuit simulations and layouts were not re-run for this site",
-  "goal": 2, "model": "Pythia-160M", "process": "sky130",
+  "goal": 2, "model": "Pythia-160M", "process": "sky130", "redone": [[0.93, 1.81], [1.0, 2.49]],
   "rivals": [[1.2, 1.7, 0.8, 1.4], [1.3, 2.2, 0.9, 1.5], [1.3, 2.4, 1.0, 2.1], [1.7, 3.3, 1.2, 2.6], [2.47, 7.89, 1.86, 6.85], [3.2, 5.9, 2.5, 5.0], [4.33, 10.99, 3.82, 9.90]],  # [lo, hi, lo, hi with a rival that compresses its weights], strongest rival first
   "perplexity_pct": {"vs_int8": [17.7, 1.2], "vs_full": [27.8, 2.4], "vs_full_kv4": [29.2, 2.4]},
-  "layout": {"w512_tiles": 4, "w2048_miss_ns": 0.17, "w2048_fixed_ns": 4.03, "w2048_fixed_dense_ns": 3.98, "w2048_outputs": 2112, "wire_cap_underestimate": 2.7, "slew_left": [1500, 1850]},
+  "layout": {"w512_tiles": 4, "w2048_miss_ns": 0.17, "w2048_fixed_ns": 4.03, "w2048_fixed_dense_ns": 3.98, "w2048_outputs": 2112, "wire_cap_underestimate": 2.7, "slew_left": [1500, 1850], "w2048_layouts": 5, "w2048_ok_before": 2},
   "char_model": {"bits": 2775, "symbols": 27, "nj": 3.72, "nj_other": 3.28, "area": [0.86, 1.07], "energy": [0.09, 0.18], "checked_chars": 1000},
   "yoloc": {"arxiv": "2206.00379", "resnet": 4.8, "yolo": 14.8, "multi_chip_pct": 2}, "results": {"made": 20, "reproduced": 14},
 }

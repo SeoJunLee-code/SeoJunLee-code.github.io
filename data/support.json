@@ -1,5 +1,5 @@
 {
- "note": "Settings of the sponsor page. Change people and as_of by hand after checking the deposits; the bricks and the counters follow. accounts: shown on the page with a copy button once bank, number and holder are all filled in; empty = the page says the account is not up yet. contact.url: a private form or address.",
+ "note": "Settings of the sponsor page. Change people and as_of by hand after checking the deposits; the bricks and the counters follow. accounts: shown on the page with a copy button once bank, number and holder are all filled in; empty = the page says the account is not up yet. Edited on GitHub on a branch, the pages are rebuilt by .github/workflows/support.yml. contact.url: a private form or address.",
  "as_of": "2026-12-29",
  "contact": {
   "url": ""

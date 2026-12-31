@@ -203,6 +203,7 @@ class Structure(unittest.TestCase):
         for p in PAGES + [ROOT / "404.html"]:
             t = re.sub(r"<title>.*?</title>", "", p.read_text(encoding="utf-8"), flags=re.S)
             t = re.sub(r"<script.*?</script>|<style.*?</style>", "", t, flags=re.S)
+            t = re.sub(r'<dd class="acc-b".*?</dd>', "", t, flags=re.S)  # bank and holder use the system font, so any name can be typed in
             text = H.unescape(re.sub(r"<[^>]+>", " ", t))
             bad = {c for c in text if c not in allowed and not c.isspace()}
             self.assertFalse(bad, f"characters missing from the font subset on {p}: {''.join(sorted(bad))}")

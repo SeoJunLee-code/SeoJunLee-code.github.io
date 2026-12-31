@@ -340,7 +340,7 @@ html[lang=en] .oh:not(.sh) h1{font-size:clamp(36px,4.5vw,74px)}
 .acc{padding:clamp(20px,2.2vw,32px) 0 18px;min-width:0}
 .acc :is(h2,h3){font-size:17px;letter-spacing:-.02em;line-height:1.4}
 .acc-n{font:850 clamp(24px,2.9vw,44px)/1.2 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:8px;user-select:all}
-.acc-b{font-weight:700;margin:4px 0 18px}
+.acc-b{font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-weight:700;margin:4px 0 18px}
 .acc-w{font-weight:950;font-size:clamp(25px,2.5vw,38px);letter-spacing:-.05em;line-height:1.25;margin:8px 0 6px}
 .acc .btn{background:var(--blue);color:#fff;width:100%;min-height:60px;font-size:20px}
 .acc .btn:hover{background:var(--ink)}

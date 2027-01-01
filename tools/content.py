@@ -4,6 +4,7 @@ except labels. Blocks: ("h2",t) ("p",t) ("ul",[..]) ("table",head,rows) ("note",
 
 import json, pathlib
 import studies_dec
+import studies_jan
 from casefile import rows as case_rows, evidence_page, STEPS, LABELS as CASE_LABELS
 CONTRIB = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data/contrib.json").read_text(encoding="utf-8"))
 
@@ -162,10 +163,11 @@ def build(lang, D):
           blurb="2,240 ideas scored by two LLM judges; one human rater checked 72 of them." if en else "아이디어 2,240개를 LLM 심사 모델 2개가 채점했고, 사람 평가자 한 명이 그중 72개를 확인했습니다."),
     ] + R
     dec_cards, dec_pages, dec_case = studies_dec.build(lang, D, T)
-    R += dec_cards
+    jan_cards, jan_pages, jan_case = studies_jan.build(lang, D, T)
+    R += dec_cards + jan_cards
     C["research"] = R
-    C["research_intro"] = ("Sixteen studies in five themes. Each page states what was measured, what failed, and what was not checked." if en
-                           else "연구 16건을 다섯 주제로 묶었습니다. 각 페이지에는 무엇을 측정했는지, 무엇이 실패했는지, 무엇을 확인하지 않았는지 적었습니다.")
+    C["research_intro"] = ("Seventeen studies in five themes. Each page states what was measured, what failed, and what was not checked." if en
+                           else "연구 17건을 다섯 주제로 묶었습니다. 각 페이지에는 무엇을 측정했는지, 무엇이 실패했는지, 무엇을 확인하지 않았는지 적었습니다.")
     C["home_research_lead"] = ("We explore fundamental questions in AI, from retrieval and majority voting to memory, creativity and what models represent inside. Every page states what failed and what was not checked." if en
                                else "검색과 다수결에서 기억, 창의성, 모델의 내부 표현까지 AI의 근본적인 질문을 다룹니다. 모든 페이지에는 실패한 것과 확인하지 않은 것도 함께 적었습니다.")
 
@@ -174,7 +176,7 @@ def build(lang, D):
         return [("h2", "Roles and AI use" if en else "역할과 AI 활용"),
                 ("p", extra_en if en else extra_ko)]
 
-    pages = dict(dec_pages)
+    pages = {**dec_pages, **jan_pages}
 
     # ------------------------------------------------------------------ KORE
     pages["kore"] = [
@@ -965,7 +967,7 @@ def build(lang, D):
         repo=K["repo"], demo=K["demo"], demo_label="Try it in the browser" if en else "브라우저에서 해 보기",
         record_head="Engineering record" if en else "엔지니어링 기록",
         record=kiln_record(lang, K)))
-    C["case"] = {**case_rows(lang, D), **dec_case}
+    C["case"] = {**case_rows(lang, D), **dec_case, **jan_case}
     C["case_steps"] = STEPS[lang]
     C["case_labels"] = CASE_LABELS[lang]
     C["evidence"] = evidence_page(lang, C)

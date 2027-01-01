@@ -20,6 +20,7 @@ ANSWERS = {
         "recurrent-depth": ("Could a perfect choice of depth save 40% of the repeats?", "Yes, at best.", "The ceiling is 43.2%, but nothing that makes the choice was built."),
         "ai-found-algorithms": ("Do algorithms found by AI win under equal conditions?", "None that we tried.", "One placement score needed 32.6% more machines than a hand-written rule."),
         "newlang": ("Is a new programming language worth building?", "Not on this evidence.", "Safe Rust cost 2.6–3.5%, and a memory-budget language rejected 8 of 10 valid programs."),
+        "benchmark-graders": ("Does a coding benchmark notice a broken solution?", "Not on these five tasks.", "All five broken solutions got full marks. One of them crashes on import."),
         "rom-weight": ("Do weights fixed in ROM halve the energy per token?", "Not against the strongest rival.", "The ratio was 1.2–1.7×, short of the 2× goal. Simulated, no chip."),
     },
     "ko": {
@@ -38,6 +39,7 @@ ANSWERS = {
         "recurrent-depth": ("반복 수를 완벽하게 고르면 40%를 아낄 수 있을까?", "최대로는 그렇습니다.", "상한은 43.2%지만, 실제로 고르는 장치는 만들지 않았습니다."),
         "ai-found-algorithms": ("AI가 찾은 알고리즘은 같은 조건에서도 이길까?", "시험한 것 중에는 없습니다.", "배치 점수식 하나는 사람이 만든 규칙보다 기계가 32.6% 더 필요했습니다."),
         "newlang": ("새 프로그래밍 언어를 만들 만할까?", "지금 근거로는 아니요.", "안전한 Rust의 비용은 2.6~3.5%였고, 메모리 예산 언어는 정상 프로그램 10개 중 8개를 거절했습니다."),
+        "benchmark-graders": ("코딩 벤치마크는 망가진 풀이를 알아챌까?", "이 다섯 과제에서는 아니요.", "망가진 풀이 다섯 개가 모두 만점을 받았습니다. 하나는 불러오기만 해도 죽습니다."),
         "rom-weight": ("가중치를 ROM에 박으면 토큰당 에너지가 절반이 될까?", "가장 강한 상대와는 아니요.", "비율은 1.2~1.7배로 목표 2배에 못 미쳤습니다. 모의실험 값이며 칩은 없습니다."),
     },
 }

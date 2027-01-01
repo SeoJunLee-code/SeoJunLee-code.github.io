@@ -249,6 +249,18 @@ data["newlang"] = {
   "authoring": {"runs": 180, "per_language": 60, "tasks": 20, "seconds": {"new": 5.8, "python": 6.5, "rust": 5.2}},
   "budget": {"valid": 10, "rejected": 8, "limit": 3, "library_runs": 80, "overhead_mib": 4, "vs_expert": [1.42, 1.51], "vs_expert_cached": 2.05, "vs_plain": 0.66}, "spike": {"lines": 1225, "tests": 26},
 }
+# --- benchmark graders (DeepSWE 1.1 at 0b9fabb): transcribed from Project-27 c2_glimmer/bench/docker_check/results.json ---
+data["graders"] = {
+  "source": "Project-27 c2_glimmer/bench/docker_check/REPORT.md, results.json (read 2027-01-01)",
+  "verified": "graded in Docker on GitHub Actions with the published v1.1 images on 2027-01-01, each case twice",
+  "issue": "https://github.com/datacurve-ai/deep-swe/issues/162", "tasks_total": 113, "gradings": 38, "epoch_flawed": 23,
+  "rows": [{"task": "true-myth", "new": 96, "old": 561, "first": "pr146"},
+           {"task": "httpx", "new": 108, "old": 1404, "first": "tokenless"},
+           {"task": "kombu", "new": 85, "old": 1421, "first": None},
+           {"task": "katex", "new": 94, "old": 599, "first": None},
+           {"task": "dynamodb-toolbox", "new": 31, "old": 1267, "first": None}],
+  "equivalent": {"passed": 30, "total": 31},
+}
 out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 print("wrote", out)
 for c in conds: print(c["dataset"], c["model"], c["backfire"], c["ci"], c["n_nondegenerate"], "gap", c["gap"], c["gap_ci"], "cap", c["cap_share"])

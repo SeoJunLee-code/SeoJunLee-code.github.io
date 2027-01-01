@@ -1309,11 +1309,21 @@
   "tests": 35
  },
  "rom": {
-  "source": "rom-weight-llm-accelerator README.md, PROVENANCE.md (read 2026-12-29)",
+  "source": "rom-weight-llm-accelerator README.md, PROVENANCE.md (read 2026-12-31)",
   "verified": "figures copied by hand from the README tables; the circuit simulations and layouts were not re-run for this site",
   "goal": 2,
   "model": "Pythia-160M",
   "process": "sky130",
+  "redone": [
+   [
+    0.93,
+    1.81
+   ],
+   [
+    1.0,
+    2.49
+   ]
+  ],
   "rivals": [
    [
     1.2,
@@ -1382,7 +1392,9 @@
    "slew_left": [
     1500,
     1850
-   ]
+   ],
+   "w2048_layouts": 5,
+   "w2048_ok_before": 2
   },
   "char_model": {
    "bits": 2775,
@@ -1608,6 +1620,50 @@
   "spike": {
    "lines": 1225,
    "tests": 26
+  }
+ },
+ "graders": {
+  "source": "Project-27 c2_glimmer/bench/docker_check/REPORT.md, results.json (read 2027-01-01)",
+  "verified": "graded in Docker on GitHub Actions with the published v1.1 images on 2027-01-01, each case twice",
+  "issue": "https://github.com/datacurve-ai/deep-swe/issues/162",
+  "tasks_total": 113,
+  "gradings": 38,
+  "epoch_flawed": 23,
+  "rows": [
+   {
+    "task": "true-myth",
+    "new": 96,
+    "old": 561,
+    "first": "pr146"
+   },
+   {
+    "task": "httpx",
+    "new": 108,
+    "old": 1404,
+    "first": "tokenless"
+   },
+   {
+    "task": "kombu",
+    "new": 85,
+    "old": 1421,
+    "first": null
+   },
+   {
+    "task": "katex",
+    "new": 94,
+    "old": 599,
+    "first": null
+   },
+   {
+    "task": "dynamodb-toolbox",
+    "new": 31,
+    "old": 1267,
+    "first": null
+   }
+  ],
+  "equivalent": {
+   "passed": 30,
+   "total": 31
   }
  }
 }

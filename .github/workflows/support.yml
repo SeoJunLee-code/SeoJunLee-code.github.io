@@ -1,0 +1,32 @@
+name: rebuild after support.json
+
+# Editing data/support.json on GitHub is enough: this builds the pages, runs the tests and commits the result to the same branch.
+# Never on main: a commit made here would not start a Pages deployment.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [data/support.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: support-${{ github.ref }}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install fonttools brotli
+      - run: python3 -I tools/build.py --no-fonts
+      - run: python3 -I -m unittest discover -s tests
+      - run: |
+          if git diff --quiet; then echo "pages already match"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Rebuild pages after support.json"
+          git push

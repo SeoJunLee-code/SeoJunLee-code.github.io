@@ -1,5 +1,9 @@
 {
  "https://github.com/SeoJunLee-code/llm-internal-computing": false,
  "https://github.com/SeoJunLee-code/hard-takeoff": false,
- "https://github.com/SeoJunLee-code/kiln": true
+ "https://github.com/SeoJunLee-code/kiln": true,
+ "https://github.com/SeoJunLee-code/h1-majority-vote-backfire": false,
+ "https://github.com/SeoJunLee-code/rom-weight-llm-accelerator": false,
+ "https://github.com/SeoJunLee-code/ai-found-algorithms-remeasured": false,
+ "https://github.com/SeoJunLee-code/recurrent-depth-oracle": false
 }

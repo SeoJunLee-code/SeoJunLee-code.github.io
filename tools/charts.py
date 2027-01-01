@@ -181,6 +181,13 @@ def chart(rid, lang, D):
         S = D["newlang"]["safety"]
         return intervals([(t("First run, flawed code", "첫 측정, 결함 있는 코드"), *S["registered"], False), (t("Repaired, 4 KB pages", "수정 후, 4KB 페이지"), *S["fixed_4k"], True),
                           (t("Repaired, 2 MB pages", "수정 후, 2MB 페이지"), *S["fixed_2m"], True)], -6, 7, D["newlang"]["stop_pct"], t("stop below 5%", "5% 미만이면 중단"), "%", 1, True)
+    if rid == "benchmark-graders":
+        out, cx, top, step = [], (260, 390, 530), 76, (H - 76) / len(D["graders"]["rows"])
+        for x, l in zip(cx, (t("Empty", "빈 풀이"), t("Correct", "맞는 풀이"), t("Broken", "망가진 풀이"))): out.append(text(x, 34, l))
+        for i, r in enumerate(D["graders"]["rows"]):  # scores 0, 1, 1: the last column should have been 0
+            y = top + i * step
+            out.append(f'<g class="row" style="--i:{i}">{text(10, y + 32, r["task"])}' + "".join(f'<rect class="bar {k}" x="{x}" y="{y:.1f}" width="48" height="48"/>{text(x + 60, y + 32, v, "v")}' for x, k, v in zip(cx, "shm", "011")) + "</g>")
+        return svg(out)
     raise KeyError(rid)
 
 
@@ -203,5 +210,6 @@ def key_figure(rid, D):
         "recurrent-depth": (f'{F["depth"]["saved_pct"]}%', ("fewer repeats at best", "반복 절약의 상한")),
         "ai-found-algorithms": (f'+{F["found"]["placement"]["extra_pct"]:.0f}%', ("machines, AI score alone", "기계 수, AI 점수식 단독")),
         "newlang": (f'{F["newlang"]["budget"]["rejected"]}/{F["newlang"]["budget"]["valid"]}', ("valid programs rejected", "거절된 정상 프로그램")),
+        "benchmark-graders": (f'{len(F["graders"]["rows"])}/{len(F["graders"]["rows"])}', ("broken solutions, full marks", "만점 받은 망가진 풀이")),
         "rom-weight": (f'{F["rom"]["rivals"][0][0]}–{F["rom"]["rivals"][0][1]}×', ("less energy, goal 2×", "에너지 절감, 목표 2배")),
     }[rid]

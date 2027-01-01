@@ -62,7 +62,33 @@
   });
   if (head) name(head, 'study');
 
-  // 5. Research index: the verdict legend filters the posters. The choice is kept in the address (?verdict=refuted).
+  // 5. Commands and account numbers can be copied; the chosen amount is repeated on the account card.
+  function copier(b, get) {
+    var label = b.textContent; b.hidden = false; b.setAttribute('aria-live', 'polite');
+    b.addEventListener('click', function () {
+      function say(s) { b.textContent = s; setTimeout(function () { b.textContent = label; }, 2200); }
+      if (!navigator.clipboard) return say(b.dataset.fail || label);
+      navigator.clipboard.writeText(get()).then(function () { say(b.dataset.done); }, function () { say(b.dataset.fail || label); });
+    });
+  }
+  document.querySelectorAll('.copy').forEach(function (b) { copier(b, function () { return b.parentNode.querySelector('code').textContent; }); });
+  document.querySelectorAll('.cp').forEach(function (b) { copier(b, function () { return b.dataset.num; }); });
+  document.querySelectorAll('.opts input').forEach(function (i) { i.addEventListener('change', function () { var a = document.querySelector('.pay [data-amt]'); if (a) a.textContent = i.value; }); });
+
+  // 6. Kiln: every flame added flies into the fire.
+  document.querySelectorAll('.sparks').forEach(function (s) {
+    var n = 1, o = s.querySelector('output'), ko = s.dataset.lang === 'ko', card = document.querySelector('.acc.k [data-amt]');
+    s.querySelector('.sp-row').hidden = false;
+    s.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var d = +b.dataset.d; n = Math.max(1, Math.min(1000, n + d));
+        var w = (n * s.dataset.won).toLocaleString('en-US'); w = ko ? w + '원' : '₩' + w;
+        o.textContent = s.dataset.out.replace('{n}', n).replace('{w}', w); if (card) card.textContent = w;
+        var f = document.querySelector('.kn .mo'); if (f.blocks) f.blocks.add(n, d > 0);
+      });
+    });
+  });
+  // 7. Research index: the verdict legend filters the posters. The choice is kept in the address (?verdict=refuted).
   var legend = document.querySelector('.legend'); if (!legend) return;
   var showing = document.querySelector('.showing'), status = showing.querySelector('[role=status]');
   function filter(v) {
